@@ -123,38 +123,8 @@ namespace NosCore.Networking
                 return;
             }
 
-            foreach (var packet in packetList)
-            {
-                if (packet?.IsValid == false)
-                {
-                    var packetType = packet.GetType();
-                    var header = packet.Header
-                        ?? packetType.GetCustomAttribute<PacketHeaderAttribute>()?.Identification
-                        ?? "?";
-                    var errors = string.Join("; ", packet.ValidationResult.Select(v =>
-                    {
-                        var members = v.MemberNames.ToList();
-                        if (members.Count == 0)
-                        {
-                            return v.ErrorMessage ?? "validation failed";
-                        }
-                        var rendered = string.Join(",", members.Select(m =>
-                        {
-                            var value = packetType.GetProperty(m)?.GetValue(packet);
-                            return $"{m}={value ?? "null"}";
-                        }));
-                        return $"{rendered}: {v.ErrorMessage ?? "validation failed"}";
-                    }));
-                    _logger.LogError(_logLanguage[LogLanguageKey.SENDING_INVALID_PACKET], header, packetType.FullName, errors);
-                }
-                LastPackets.Enqueue(packet);
-            }
-
-            while (LastPackets.Count > MaxPacketsBuffer)
-            {
-                LastPackets.TryDequeue(out _);
-            }
-
+            LogInvalid(packetList);
+            Remember(packetList);
             if (_channel == null)
             {
                 return;
@@ -162,12 +132,84 @@ namespace NosCore.Networking
 
             try
             {
-                var encoded = _encoder.Encode(SessionKey, packetList);
-                await _channel.SendAsync(new ReadOnlyMemory<byte>(encoded));
+                await _channel.SendAsync(new ReadOnlyMemory<byte>(_encoder.Encode(SessionKey, packetList)));
             }
             catch (Exception ex)
             {
                 _logger.LogWarning(ex, _logLanguage[LogLanguageKey.ENCODE_ERROR], SessionId);
+            }
+        }
+
+        // One broadcast to many clients: the packets are checked by the first client only, and
+        // clients whose encoder gives the same encoding share the encoded bytes.
+        internal async Task SendBroadcastAsync(IReadOnlyList<IPacket> packets, bool check,
+            ConcurrentDictionary<(IEncoder, object), byte[]> encoded)
+        {
+            if (check)
+            {
+                LogInvalid(packets);
+            }
+
+            Remember(packets);
+            if (_channel == null)
+            {
+                return;
+            }
+
+            try
+            {
+                var bytes = _encoder is ISharedEncoder shared
+                    ? encoded.GetOrAdd((_encoder, shared.EncodingOf(SessionKey)), _ => _encoder.Encode(SessionKey, packets))
+                    : _encoder.Encode(SessionKey, packets);
+                await _channel.SendAsync(new ReadOnlyMemory<byte>(bytes));
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, _logLanguage[LogLanguageKey.ENCODE_ERROR], SessionId);
+            }
+        }
+
+        private void Remember(IEnumerable<IPacket> packets)
+        {
+            foreach (var packet in packets)
+            {
+                LastPackets.Enqueue(packet);
+            }
+
+            while (LastPackets.Count > MaxPacketsBuffer)
+            {
+                LastPackets.TryDequeue(out _);
+            }
+        }
+
+        private void LogInvalid(IEnumerable<IPacket> packets)
+        {
+            foreach (var packet in packets)
+            {
+                if (packet.IsValid)
+                {
+                    continue;
+                }
+
+                var packetType = packet.GetType();
+                var header = packet.Header
+                    ?? packetType.GetCustomAttribute<PacketHeaderAttribute>()?.Identification
+                    ?? "?";
+                var errors = string.Join("; ", packet.ValidationResult.Select(v =>
+                {
+                    var members = v.MemberNames.ToList();
+                    if (members.Count == 0)
+                    {
+                        return v.ErrorMessage ?? "validation failed";
+                    }
+                    var rendered = string.Join(",", members.Select(m =>
+                    {
+                        var value = packetType.GetProperty(m)?.GetValue(packet);
+                        return $"{m}={value ?? "null"}";
+                    }));
+                    return $"{rendered}: {v.ErrorMessage ?? "validation failed"}";
+                }));
+                _logger.LogError(_logLanguage[LogLanguageKey.SENDING_INVALID_PACKET], header, packetType.FullName, errors);
             }
         }
     }

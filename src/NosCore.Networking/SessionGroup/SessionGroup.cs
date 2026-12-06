@@ -6,6 +6,8 @@
 
 using System;
 using System.Collections.Concurrent;
+using System.Collections.Generic;
+using NosCore.Networking.Encoding;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
@@ -42,18 +44,7 @@ public class SessionGroup : ISessionGroup
     /// <returns>A task representing the asynchronous broadcast operation.</returns>
     public async Task Broadcast(IPacket[] packetDefinitions)
     {
-        var tasks = _sessions.Select(async kvp =>
-        {
-            try
-            {
-                await kvp.Value.SendPacketsAsync(packetDefinitions);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogWarning(ex, _logLanguage[LogLanguageKey.BROADCAST_ERROR], kvp.Key);
-            }
-        });
-        await Task.WhenAll(tasks);
+        await SendAsync(_sessions, packetDefinitions);
     }
 
     /// <summary>
@@ -64,12 +55,27 @@ public class SessionGroup : ISessionGroup
     /// <returns>A task representing the asynchronous broadcast operation.</returns>
     public async Task Broadcast(IPacket[] packetDefinitions, ISessionMatcher sessionMatcher)
     {
-        var matchedSessions = _sessions.Where(kvp => sessionMatcher.Matches(kvp.Key));
-        var tasks = matchedSessions.Select(async kvp =>
+        await SendAsync(_sessions.Where(kvp => sessionMatcher.Matches(kvp.Key)), packetDefinitions);
+    }
+
+    private async Task SendAsync(IEnumerable<KeyValuePair<string, INetworkClient>> sessions, IPacket[] packets)
+    {
+        var encoded = new ConcurrentDictionary<(IEncoder, object), byte[]>();
+        var check = true;
+        var tasks = sessions.Select(async kvp =>
         {
             try
             {
-                await kvp.Value.SendPacketsAsync(packetDefinitions);
+                if (kvp.Value is NetworkClient client)
+                {
+                    var first = check;
+                    check = false;
+                    await client.SendBroadcastAsync(packets, first, encoded);
+                }
+                else
+                {
+                    await kvp.Value.SendPacketsAsync(packets);
+                }
             }
             catch (Exception ex)
             {
