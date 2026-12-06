@@ -16,7 +16,7 @@ namespace NosCore.Networking.Encoding
     /// <summary>
     /// Encodes packets for world server communication using region-specific encoding.
     /// </summary>
-    public class WorldEncoder : IEncoder
+    public class WorldEncoder : ISharedEncoder
     {
         private readonly ISerializer _serializer;
         private readonly ISessionRefHolder _sessionRefHolder;
@@ -31,6 +31,9 @@ namespace NosCore.Networking.Encoding
             _serializer = serializer;
             _sessionRefHolder = sessionRefHolder;
         }
+
+        /// <inheritdoc />
+        public object EncodingOf(string clientSessionId) => _sessionRefHolder[clientSessionId].RegionType;
 
         /// <summary>
         /// Encodes a collection of packets into a byte array using world server encoding.
