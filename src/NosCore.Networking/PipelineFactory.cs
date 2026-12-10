@@ -164,7 +164,8 @@ namespace NosCore.Networking
             }
             else if (_logger != null && _logLanguage != null)
             {
-                if (session.State == SessionState.Closed || session.Connection?.IsClosed == true)
+                if (session.State == SessionState.Closed || session.Connection is { } connection
+                    && (connection.IsClosed || connection.ConnectionToken.IsCancellationRequested))
                 {
                     _logger.LogDebug(_logLanguage[LogLanguageKey.PACKET_ON_CLOSED_SESSION], session.SessionID);
                 }

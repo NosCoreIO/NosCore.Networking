@@ -41,9 +41,11 @@ namespace NosCore.Networking
         public string? RemoteAddress => (_session.RemoteEndPoint as IPEndPoint)?.Address.ToString();
 
         /// <summary>
-        /// Gets a value indicating whether the session or its connection is closed.
+        /// Gets a value indicating whether the session or its connection is closed or closing.
         /// </summary>
-        public bool IsClosed => _session.State == SessionState.Closed || _session.Connection?.IsClosed == true;
+        public bool IsClosed => _session.State == SessionState.Closed
+            || _session.Connection is { } connection
+            && (connection.IsClosed || connection.ConnectionToken.IsCancellationRequested);
 
         /// <summary>
         /// Disconnects the channel asynchronously.
