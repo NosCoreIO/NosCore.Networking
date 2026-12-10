@@ -59,6 +59,21 @@ namespace NosCore.Networking.Resource
         /// <summary>
         /// Log message when broadcasting to a session fails.
         /// </summary>
-        BROADCAST_ERROR
+        BROADCAST_ERROR,
+
+        /// <summary>
+        /// Sending encoded packets to a session failed.
+        /// </summary>
+        SEND_ERROR,
+
+        /// <summary>
+        /// Packets were dropped because the session's connection is already closed.
+        /// </summary>
+        SEND_ON_CLOSED_CONNECTION,
+
+        /// <summary>
+        /// A packet arrived on a session that is already closed.
+        /// </summary>
+        PACKET_ON_CLOSED_SESSION
     }
 }

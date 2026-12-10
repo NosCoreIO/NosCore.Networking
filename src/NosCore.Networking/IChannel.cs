@@ -37,5 +37,10 @@ namespace NosCore.Networking
         /// <param name="data">The data to send.</param>
         /// <returns>A task representing the asynchronous send operation.</returns>
         ValueTask SendAsync(ReadOnlyMemory<byte> data);
+
+        /// <summary>
+        /// Gets a value indicating whether the connection is already closed, so nothing can be sent on it.
+        /// </summary>
+        bool IsClosed => false;
     }
 }

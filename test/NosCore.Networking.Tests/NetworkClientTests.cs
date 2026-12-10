@@ -8,7 +8,8 @@ using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.Linq;
 using System.Threading.Tasks;
-using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Logging;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NosCore.Networking.Encoding;
@@ -25,6 +26,7 @@ namespace NosCore.Networking.Tests
 
         private Mock<IEncoder> _encoder = null!;
         private Mock<IChannel> _channel = null!;
+        private Mock<ILogger> _logger = null!;
         private NetworkClient _client = null!;
         private string _key = null!;
 
@@ -36,8 +38,10 @@ namespace NosCore.Networking.Tests
             _encoder.Setup(e => e.Encode(It.IsAny<string>(), It.IsAny<IEnumerable<IPacket>>())).Returns(Encoded);
             _channel = new Mock<IChannel>();
             _channel.SetupGet(c => c.Id).Returns(_key);
-            _client = new NetworkClient(NullLogger.Instance, new Mock<ILogLanguageLocalizer<LogLanguageKey>>().Object,
-                _encoder.Object);
+            _logger = new Mock<ILogger>();
+            var logLanguage = new Mock<ILogLanguageLocalizer<LogLanguageKey>>();
+            logLanguage.Setup(l => l[It.IsAny<LogLanguageKey>()]).Returns((LogLanguageKey key) => new LocalizedString(key.ToString(), key.ToString()));
+            _client = new NetworkClient(_logger.Object, logLanguage.Object, _encoder.Object);
         }
 
         [TestCleanup]
@@ -139,6 +143,75 @@ namespace NosCore.Networking.Tests
 
             _channel.Verify(c => c.SendAsync(It.IsAny<ReadOnlyMemory<byte>>()), Times.Never);
         }
+
+        [TestMethod]
+        public async Task PacketsForAClosedConnectionAreDroppedWithoutAWarning()
+        {
+            _channel.SetupGet(c => c.IsClosed).Returns(true);
+            _client.RegisterChannel(_channel.Object);
+
+            await _client.SendPacketAsync(ValidPacket());
+
+            _channel.Verify(c => c.SendAsync(It.IsAny<ReadOnlyMemory<byte>>()), Times.Never);
+            VerifyLogged(LogLevel.Debug, LogLanguageKey.SEND_ON_CLOSED_CONNECTION);
+            VerifyNothingLogged(LogLevel.Warning);
+        }
+
+        [TestMethod]
+        public async Task ASendRacingTheDisconnectionIsNotAWarning()
+        {
+            var closed = false;
+            _channel.SetupGet(c => c.IsClosed).Returns(() => closed);
+            _channel.Setup(c => c.SendAsync(It.IsAny<ReadOnlyMemory<byte>>())).Returns(() =>
+            {
+                closed = true;
+                throw new InvalidOperationException();
+            });
+            _client.RegisterChannel(_channel.Object);
+
+            await _client.SendPacketAsync(ValidPacket());
+
+            VerifyLogged(LogLevel.Debug, LogLanguageKey.SEND_ON_CLOSED_CONNECTION);
+            VerifyNothingLogged(LogLevel.Warning);
+        }
+
+        [TestMethod]
+        public async Task ASendFailureOnAnOpenConnectionIsASendWarning()
+        {
+            _channel.Setup(c => c.SendAsync(It.IsAny<ReadOnlyMemory<byte>>())).Throws<InvalidOperationException>();
+            _client.RegisterChannel(_channel.Object);
+
+            await _client.SendPacketAsync(ValidPacket());
+
+            VerifyLogged(LogLevel.Warning, LogLanguageKey.SEND_ERROR);
+            VerifyNotLogged(LogLanguageKey.ENCODE_ERROR);
+        }
+
+        [TestMethod]
+        public async Task AnEncodingFailureIsAnEncodeWarning()
+        {
+            _client.RegisterChannel(_channel.Object);
+            _encoder.Setup(e => e.Encode(It.IsAny<string>(), It.IsAny<IEnumerable<IPacket>>()))
+                .Throws<InvalidOperationException>();
+
+            await _client.SendPacketAsync(ValidPacket());
+
+            VerifyLogged(LogLevel.Warning, LogLanguageKey.ENCODE_ERROR);
+        }
+
+        private void VerifyLogged(LogLevel level, LogLanguageKey key) =>
+            _logger.Verify(l => l.Log(level, It.IsAny<EventId>(),
+                It.Is<It.IsAnyType>((v, _) => Equals(Convert.ToString(v), key.ToString())),
+                It.IsAny<Exception?>(), It.IsAny<Func<It.IsAnyType, Exception?, string>>()), Times.Once);
+
+        private void VerifyNotLogged(LogLanguageKey key) =>
+            _logger.Verify(l => l.Log(It.IsAny<LogLevel>(), It.IsAny<EventId>(),
+                It.Is<It.IsAnyType>((v, _) => Equals(Convert.ToString(v), key.ToString())),
+                It.IsAny<Exception?>(), It.IsAny<Func<It.IsAnyType, Exception?, string>>()), Times.Never);
+
+        private void VerifyNothingLogged(LogLevel level) =>
+            _logger.Verify(l => l.Log(level, It.IsAny<EventId>(), It.IsAny<It.IsAnyType>(),
+                It.IsAny<Exception?>(), It.IsAny<Func<It.IsAnyType, Exception?, string>>()), Times.Never);
 
         private static IPacket ValidPacket()
         {
