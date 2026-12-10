@@ -130,14 +130,18 @@ namespace NosCore.Networking
                 return;
             }
 
+            byte[] bytes;
             try
             {
-                await _channel.SendAsync(new ReadOnlyMemory<byte>(_encoder.Encode(SessionKey, packetList)));
+                bytes = _encoder.Encode(SessionKey, packetList);
             }
             catch (Exception ex)
             {
                 _logger.LogWarning(ex, _logLanguage[LogLanguageKey.ENCODE_ERROR], SessionId);
+                return;
             }
+
+            await SendBytesAsync(_channel, bytes);
         }
 
         // One broadcast to many clients: the packets are checked by the first client only, and
@@ -156,16 +160,42 @@ namespace NosCore.Networking
                 return;
             }
 
+            byte[] bytes;
             try
             {
-                var bytes = _encoder is ISharedEncoder shared
+                bytes = _encoder is ISharedEncoder shared
                     ? encoded.GetOrAdd((_encoder, shared.EncodingOf(SessionKey)), _ => _encoder.Encode(SessionKey, packets))
                     : _encoder.Encode(SessionKey, packets);
-                await _channel.SendAsync(new ReadOnlyMemory<byte>(bytes));
             }
             catch (Exception ex)
             {
                 _logger.LogWarning(ex, _logLanguage[LogLanguageKey.ENCODE_ERROR], SessionId);
+                return;
+            }
+
+            await SendBytesAsync(_channel, bytes);
+        }
+
+        // A send racing a disconnection is expected, so it is not worth a warning.
+        private async Task SendBytesAsync(IChannel channel, byte[] bytes)
+        {
+            if (channel.IsClosed)
+            {
+                _logger.LogDebug(_logLanguage[LogLanguageKey.SEND_ON_CLOSED_CONNECTION], SessionId);
+                return;
+            }
+
+            try
+            {
+                await channel.SendAsync(new ReadOnlyMemory<byte>(bytes));
+            }
+            catch (Exception) when (channel.IsClosed)
+            {
+                _logger.LogDebug(_logLanguage[LogLanguageKey.SEND_ON_CLOSED_CONNECTION], SessionId);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, _logLanguage[LogLanguageKey.SEND_ERROR], SessionId);
             }
         }
 

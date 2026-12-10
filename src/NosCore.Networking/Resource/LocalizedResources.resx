@@ -147,4 +147,13 @@
   <data name="BROADCAST_ERROR" xml:space="preserve">
     <value>Failed to broadcast to session {0}</value>
   </data>
+  <data name="SEND_ERROR" xml:space="preserve">
+    <value>Send Error: {0}</value>
+  </data>
+  <data name="SEND_ON_CLOSED_CONNECTION" xml:space="preserve">
+    <value>Packets dropped, the connection of session {0} is closed</value>
+  </data>
+  <data name="PACKET_ON_CLOSED_SESSION" xml:space="preserve">
+    <value>Packet dropped, session {0} is closed</value>
+  </data>
 </root>

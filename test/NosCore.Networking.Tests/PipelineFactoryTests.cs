@@ -4,11 +4,17 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 // -----------------------------------
 
+using System;
 using System.Threading.Tasks;
+using Microsoft.Extensions.Localization;
+using Microsoft.Extensions.Logging;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NosCore.Networking.Encoding;
+using NosCore.Networking.Resource;
 using NosCore.Networking.SessionRef;
+using NosCore.Shared.I18N;
+using SuperSocket.Server.Abstractions;
 using SuperSocket.Server.Abstractions.Session;
 
 namespace NosCore.Networking.Tests
@@ -54,6 +60,27 @@ namespace NosCore.Networking.Tests
             await factory.HandlePackageAsync(stranger.Object, new NosPackageInfo());
 
             Assert.IsFalse(called);
+        }
+
+        [TestMethod]
+        [DataRow(true, LogLevel.Debug)]
+        [DataRow(false, LogLevel.Warning)]
+        public async Task APacketFromAClosedSessionIsDroppedQuietly(bool closed, LogLevel expected)
+        {
+            var logger = new Mock<ILogger<PipelineFactory>>();
+            var logLanguage = new Mock<ILogLanguageLocalizer<LogLanguageKey>>();
+            logLanguage.Setup(l => l[It.IsAny<LogLanguageKey>()]).Returns((LogLanguageKey key) => new LocalizedString(key.ToString(), key.ToString()));
+            var factory = new PipelineFactory(new Mock<IDecoder>().Object, new Mock<ISessionRefHolder>().Object, [],
+                new Mock<IPipelineConfiguration>().Object, () => new Mock<INetworkClient>().Object,
+                (_, _) => Task.CompletedTask, null, logger.Object, logLanguage.Object);
+            var session = new Mock<IAppSession>();
+            session.SetupGet(s => s.SessionID).Returns("gone");
+            session.SetupGet(s => s.State).Returns(closed ? SessionState.Closed : SessionState.Connected);
+
+            await factory.HandlePackageAsync(session.Object, new NosPackageInfo());
+
+            logger.Verify(l => l.Log(expected, It.IsAny<EventId>(), It.IsAny<It.IsAnyType>(),
+                It.IsAny<Exception?>(), It.IsAny<Func<It.IsAnyType, Exception?, string>>()), Times.Once);
         }
     }
 }

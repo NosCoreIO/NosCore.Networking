@@ -149,5 +149,32 @@ namespace NosCore.Networking.Resource {
                 return ResourceManager.GetString("BROADCAST_ERROR", resourceCulture);
             }
         }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Send Error: {0}.
+        /// </summary>
+        public static string SEND_ERROR {
+            get {
+                return ResourceManager.GetString("SEND_ERROR", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Packets dropped, the connection of session {0} is closed.
+        /// </summary>
+        public static string SEND_ON_CLOSED_CONNECTION {
+            get {
+                return ResourceManager.GetString("SEND_ON_CLOSED_CONNECTION", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Packet dropped, session {0} is closed.
+        /// </summary>
+        public static string PACKET_ON_CLOSED_SESSION {
+            get {
+                return ResourceManager.GetString("PACKET_ON_CLOSED_SESSION", resourceCulture);
+            }
+        }
     }
 }

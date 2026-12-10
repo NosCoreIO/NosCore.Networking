@@ -8,6 +8,7 @@ using System;
 using System.Net;
 using System.Threading.Tasks;
 using SuperSocket.Connection;
+using SuperSocket.Server.Abstractions;
 using SuperSocket.Server.Abstractions.Session;
 
 namespace NosCore.Networking
@@ -38,6 +39,11 @@ namespace NosCore.Networking
         /// underlying session has no routable endpoint yet.
         /// </summary>
         public string? RemoteAddress => (_session.RemoteEndPoint as IPEndPoint)?.Address.ToString();
+
+        /// <summary>
+        /// Gets a value indicating whether the session or its connection is closed.
+        /// </summary>
+        public bool IsClosed => _session.State == SessionState.Closed || _session.Connection?.IsClosed == true;
 
         /// <summary>
         /// Disconnects the channel asynchronously.

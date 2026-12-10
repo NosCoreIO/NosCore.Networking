@@ -17,6 +17,7 @@ using NosCore.Networking.SessionRef;
 using NosCore.Shared.Enumerations;
 using NosCore.Shared.I18N;
 using SuperSocket.ProtoBase;
+using SuperSocket.Server.Abstractions;
 using SuperSocket.Server.Abstractions.Session;
 
 namespace NosCore.Networking
@@ -163,7 +164,14 @@ namespace NosCore.Networking
             }
             else if (_logger != null && _logLanguage != null)
             {
-                _logger.LogWarning(_logLanguage[LogLanguageKey.ERROR_SESSIONID], session.SessionID);
+                if (session.State == SessionState.Closed || session.Connection?.IsClosed == true)
+                {
+                    _logger.LogDebug(_logLanguage[LogLanguageKey.PACKET_ON_CLOSED_SESSION], session.SessionID);
+                }
+                else
+                {
+                    _logger.LogWarning(_logLanguage[LogLanguageKey.ERROR_SESSIONID], session.SessionID);
+                }
             }
 
             return Task.CompletedTask;
