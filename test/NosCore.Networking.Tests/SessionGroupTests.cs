@@ -73,6 +73,23 @@ namespace NosCore.Networking.Tests
         }
 
         [TestMethod]
+        public async Task EveryoneExceptSkipsEverySessionInTheSet()
+        {
+            var first = Client("first");
+            var second = Client("second");
+            var third = Client("third");
+            _group.Add(first.Object);
+            _group.Add(second.Object);
+            _group.Add(third.Object);
+
+            await _group.Broadcast(_packets, new EveryoneExcept(new HashSet<string> { "second", "third" }));
+
+            first.Verify(c => c.SendPacketsAsync(_packets), Times.Once);
+            second.Verify(c => c.SendPacketsAsync(It.IsAny<IEnumerable<IPacket>>()), Times.Never);
+            third.Verify(c => c.SendPacketsAsync(It.IsAny<IEnumerable<IPacket>>()), Times.Never);
+        }
+
+        [TestMethod]
         public async Task AFailingMemberDoesNotStopTheBroadcast()
         {
             var broken = Client("broken");
