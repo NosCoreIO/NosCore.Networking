@@ -130,6 +130,13 @@ namespace NosCore.Networking
                 return;
             }
 
+            // A closed connection's session is already forgotten, so encoding for it would fail.
+            if (_channel.IsClosed)
+            {
+                _logger.LogDebug(_logLanguage[LogLanguageKey.SEND_ON_CLOSED_CONNECTION], SessionId);
+                return;
+            }
+
             byte[] bytes;
             try
             {
@@ -157,6 +164,13 @@ namespace NosCore.Networking
             Remember(packets);
             if (_channel == null)
             {
+                return;
+            }
+
+            // A closed connection's session is already forgotten, so encoding for it would fail.
+            if (_channel.IsClosed)
+            {
+                _logger.LogDebug(_logLanguage[LogLanguageKey.SEND_ON_CLOSED_CONNECTION], SessionId);
                 return;
             }
 

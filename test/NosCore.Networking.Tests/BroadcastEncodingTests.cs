@@ -78,6 +78,17 @@ namespace NosCore.Networking.Tests
             Assert.AreEqual(2, _sent.Count);
         }
 
+        [TestMethod]
+        public async Task AClosedClientWhoseSessionIsGoneIsSkipped()
+        {
+            Join("a", RegionType.EN);
+            Join("gone", RegionType.EN, closed: true);
+
+            await _group.Broadcast([Packet()]);
+
+            CollectionAssert.AreEquivalent(new[] { "a" }, _sent.Keys.ToArray());
+        }
+
         private static IPacket Packet()
         {
             var packet = new Mock<IPacket>();
@@ -85,11 +96,16 @@ namespace NosCore.Networking.Tests
             return packet.Object;
         }
 
-        private void Join(string key, RegionType region)
+        private void Join(string key, RegionType region, bool closed = false)
         {
-            _sessions[key] = new RegionTypeMapping(1, region);
+            if (!closed)
+            {
+                _sessions[key] = new RegionTypeMapping(1, region);
+            }
+
             var channel = new Mock<IChannel>();
             channel.SetupGet(c => c.Id).Returns(key);
+            channel.SetupGet(c => c.IsClosed).Returns(closed);
             channel.Setup(c => c.SendAsync(It.IsAny<ReadOnlyMemory<byte>>()))
                 .Callback<ReadOnlyMemory<byte>>(data =>
                 {

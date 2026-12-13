@@ -157,6 +157,21 @@ namespace NosCore.Networking.Tests
         }
 
         [TestMethod]
+        public async Task AClosedConnectionIsNotEncodedFor()
+        {
+            _channel.SetupGet(c => c.IsClosed).Returns(true);
+            _encoder.Setup(e => e.Encode(It.IsAny<string>(), It.IsAny<IEnumerable<IPacket>>()))
+                .Throws<KeyNotFoundException>();
+            _client.RegisterChannel(_channel.Object);
+
+            await _client.SendPacketAsync(ValidPacket());
+
+            _encoder.Verify(e => e.Encode(It.IsAny<string>(), It.IsAny<IEnumerable<IPacket>>()), Times.Never);
+            VerifyLogged(LogLevel.Debug, LogLanguageKey.SEND_ON_CLOSED_CONNECTION);
+            VerifyNothingLogged(LogLevel.Warning);
+        }
+
+        [TestMethod]
         public async Task ASendRacingTheDisconnectionIsNotAWarning()
         {
             var closed = false;
