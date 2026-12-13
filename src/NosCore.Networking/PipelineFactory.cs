@@ -121,12 +121,17 @@ namespace NosCore.Networking
         /// <param name="session">The disconnected session.</param>
         public void OnSessionClosed(IAppSession session)
         {
-            if (_clientsBySession.TryRemove(session.SessionID, out var client))
+            try
             {
-                _disconnectHandler?.Invoke(client);
+                if (_clientsBySession.TryRemove(session.SessionID, out var client))
+                {
+                    _disconnectHandler?.Invoke(client);
+                }
             }
-
-            _sessionRefHolder.TryRemove(session.SessionID, out _);
+            finally
+            {
+                _sessionRefHolder.TryRemove(session.SessionID, out _);
+            }
         }
 
         /// <summary>

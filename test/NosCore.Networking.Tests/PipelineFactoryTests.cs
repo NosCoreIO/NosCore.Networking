@@ -121,5 +121,22 @@ namespace NosCore.Networking.Tests
 
             Assert.AreEqual(70, seen);
         }
+
+        [TestMethod]
+        public void AFailingDisconnectHandlerStillForgetsTheSession()
+        {
+            var sessions = new SessionRefHolder();
+            var factory = new PipelineFactory(new Mock<IDecoder>().Object, sessions, [],
+                new Mock<IPipelineConfiguration>().Object, () => new Mock<INetworkClient>().Object,
+                (_, _) => Task.CompletedTask, _ => throw new InvalidOperationException());
+            var session = new Mock<IAppSession>();
+            session.SetupGet(s => s.SessionID).Returns("session");
+            factory.OnSessionConnected(session.Object);
+            sessions["session"] = new RegionTypeMapping(70, NosCore.Shared.Enumerations.RegionType.EN);
+
+            Assert.ThrowsExactly<InvalidOperationException>(() => factory.OnSessionClosed(session.Object));
+
+            Assert.IsFalse(sessions.ContainsKey("session"));
+        }
     }
 }
