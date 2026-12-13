@@ -21,10 +21,9 @@ namespace NosCore.Networking.Tests
     public class SessionGroupTests
     {
         private readonly IPacket[] _packets = [new Mock<IPacket>().Object];
-        private ISessionGroup _group = null!;
+        private ISessionGroup _group;
 
-        [TestInitialize]
-        public void Setup()
+        public SessionGroupTests()
         {
             _group = new SessionGroupFactory(NullLogger<SessionGroup.SessionGroup>.Instance,
                 new Mock<ILogLanguageLocalizer<LogLanguageKey>>().Object).Create();

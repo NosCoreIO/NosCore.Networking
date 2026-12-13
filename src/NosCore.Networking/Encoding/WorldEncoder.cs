@@ -46,7 +46,7 @@ namespace NosCore.Networking.Encoding
             return packets.SelectMany(packet =>
             {
                 var region = _sessionRefHolder[clientSessionId].RegionType.GetEncoding();
-                var strBytes = region!.GetBytes(_serializer.Serialize(packet)).AsSpan();
+                var strBytes = region.GetBytes(_serializer.Serialize(packet)).AsSpan();
                 var bytesLength = strBytes.Length;
 
                 var encryptedData = new byte[bytesLength + (int)Math.Ceiling((decimal)bytesLength / 0x7E) + 1];

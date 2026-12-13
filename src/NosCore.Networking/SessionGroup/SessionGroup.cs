@@ -114,7 +114,7 @@ public class SessionGroup : ISessionGroup
     {
         if (NetworkClientRegistry.TryGetClient(sessionKey, out var client))
         {
-            return _sessions.TryAdd(sessionKey, client!);
+            return _sessions.TryAdd(sessionKey, client);
         }
         return false;
     }

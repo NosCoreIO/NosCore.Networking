@@ -102,7 +102,7 @@ namespace NosCore.Networking.Encoding
                 }
             }
 
-            return region.GetEncoding()!.GetString(receiveData.ToArray());
+            return region.GetEncoding().GetString(receiveData.ToArray());
         }
 
         private static string DecryptCustomParameter(byte[] str, out byte[] endOfPacket)

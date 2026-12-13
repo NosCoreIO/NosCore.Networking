@@ -23,14 +23,13 @@ namespace NosCore.Networking.Tests
     {
         private const string Session = "session";
 
-        private SessionRefHolder _sessions = null!;
-        private Mock<ISerializer> _serializer = null!;
-        private Mock<IDeserializer> _deserializer = null!;
-        private LoginEncoder _encoder = null!;
-        private LoginDecoder _decoder = null!;
+        private SessionRefHolder _sessions;
+        private Mock<ISerializer> _serializer;
+        private Mock<IDeserializer> _deserializer;
+        private LoginEncoder _encoder;
+        private LoginDecoder _decoder;
 
-        [TestInitialize]
-        public void Setup()
+        public LoginCipherTests()
         {
             _sessions = new SessionRefHolder();
             _sessions[Session] = new RegionTypeMapping(0, RegionType.EN);
@@ -75,9 +74,9 @@ namespace NosCore.Networking.Tests
         public void TheClientsLoginTextReachesTheDeserializer()
         {
             var packet = ValidPacket();
-            _deserializer.Setup(d => d.Deserialize("NoS0575 1 admin")).Returns(packet);
+            _deserializer.Setup(d => d.Deserialize("hello 1 admin")).Returns(packet);
 
-            var packets = _decoder.Decode(Session, ClientEncrypt("NoS0575 1 admin"));
+            var packets = _decoder.Decode(Session, ClientEncrypt("hello 1 admin"));
 
             Assert.AreSame(packet, packets.Single());
         }

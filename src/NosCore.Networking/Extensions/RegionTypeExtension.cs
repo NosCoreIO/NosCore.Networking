@@ -19,21 +19,25 @@ namespace NosCore.Networking.Extensions
         /// </summary>
         /// <param name="region">The region type.</param>
         /// <returns>The encoding for the specified region, or the default encoding if the region is not recognized.</returns>
-        public static System.Text.Encoding? GetEncoding(this RegionType region)
+        public static System.Text.Encoding GetEncoding(this RegionType region)
         {
             return region switch
             {
-                RegionType.ES => CodePagesEncodingProvider.Instance.GetEncoding(1252),
-                RegionType.EN => CodePagesEncodingProvider.Instance.GetEncoding(1252),
-                RegionType.FR => CodePagesEncodingProvider.Instance.GetEncoding(1252),
-                RegionType.DE => CodePagesEncodingProvider.Instance.GetEncoding(1250),
-                RegionType.IT => CodePagesEncodingProvider.Instance.GetEncoding(1250),
-                RegionType.PL => CodePagesEncodingProvider.Instance.GetEncoding(1250),
-                RegionType.CS => CodePagesEncodingProvider.Instance.GetEncoding(1250),
-                RegionType.TR => CodePagesEncodingProvider.Instance.GetEncoding(1254),
-                RegionType.RU => CodePagesEncodingProvider.Instance.GetEncoding(1251),
+                RegionType.ES => CodePage(1252),
+                RegionType.EN => CodePage(1252),
+                RegionType.FR => CodePage(1252),
+                RegionType.DE => CodePage(1250),
+                RegionType.IT => CodePage(1250),
+                RegionType.PL => CodePage(1250),
+                RegionType.CS => CodePage(1250),
+                RegionType.TR => CodePage(1254),
+                RegionType.RU => CodePage(1251),
                 _ => System.Text.Encoding.Default
             };
         }
+
+        // The code pages provider is registered here, so a page it lists always resolves.
+        private static System.Text.Encoding CodePage(int page) =>
+            CodePagesEncodingProvider.Instance.GetEncoding(page) ?? System.Text.Encoding.Default;
     }
 }

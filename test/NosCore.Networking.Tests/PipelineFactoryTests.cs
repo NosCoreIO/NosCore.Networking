@@ -82,5 +82,44 @@ namespace NosCore.Networking.Tests
             logger.Verify(l => l.Log(expected, It.IsAny<EventId>(), It.IsAny<It.IsAnyType>(),
                 It.IsAny<Exception?>(), It.IsAny<Func<It.IsAnyType, Exception?, string>>()), Times.Once);
         }
+
+        [TestMethod]
+        public void AClosedConnectionForgetsItsSession()
+        {
+            var sessions = new SessionRefHolder();
+            INetworkClient? disconnected = null;
+            var factory = new PipelineFactory(new Mock<IDecoder>().Object, sessions, [],
+                new Mock<IPipelineConfiguration>().Object, () => new Mock<INetworkClient>().Object,
+                (_, _) => Task.CompletedTask, client => disconnected = client);
+            var session = new Mock<IAppSession>();
+            session.SetupGet(s => s.SessionID).Returns("session");
+            factory.OnSessionConnected(session.Object);
+            sessions["session"] = new RegionTypeMapping(70, NosCore.Shared.Enumerations.RegionType.EN);
+            sessions["other"] = new RegionTypeMapping(71, NosCore.Shared.Enumerations.RegionType.EN);
+
+            factory.OnSessionClosed(session.Object);
+
+            Assert.IsNotNull(disconnected);
+            Assert.IsFalse(sessions.ContainsKey("session"));
+            Assert.IsTrue(sessions.ContainsKey("other"));
+        }
+
+        [TestMethod]
+        public void TheDisconnectHandlerStillSeesTheSession()
+        {
+            var sessions = new SessionRefHolder();
+            int? seen = null;
+            var factory = new PipelineFactory(new Mock<IDecoder>().Object, sessions, [],
+                new Mock<IPipelineConfiguration>().Object, () => new Mock<INetworkClient>().Object,
+                (_, _) => Task.CompletedTask, _ => seen = sessions["session"].SessionId);
+            var session = new Mock<IAppSession>();
+            session.SetupGet(s => s.SessionID).Returns("session");
+            factory.OnSessionConnected(session.Object);
+            sessions["session"] = new RegionTypeMapping(70, NosCore.Shared.Enumerations.RegionType.EN);
+
+            factory.OnSessionClosed(session.Object);
+
+            Assert.AreEqual(70, seen);
+        }
     }
 }

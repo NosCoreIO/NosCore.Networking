@@ -37,7 +37,6 @@ namespace NosCore.Networking
         private readonly ILogger<PipelineFactory>? _logger;
         private readonly ILogLanguageLocalizer<LogLanguageKey>? _logLanguage;
 
-        private readonly ConcurrentDictionary<object, PipelineFilter> _filtersByConnection = new();
         private readonly ConcurrentDictionary<string, INetworkClient> _clientsBySession = new();
 
         /// <summary>
@@ -97,20 +96,6 @@ namespace NosCore.Networking
         }
 
         /// <summary>
-        /// Creates a pipeline filter for a new connection.
-        /// </summary>
-        /// <param name="connection">The connection object.</param>
-        /// <returns>A configured pipeline filter.</returns>
-        public IPipelineFilter<NosPackageInfo> Create(object connection)
-        {
-            var filter = new PipelineFilter(_decoder, _sessionRefHolder, _requestFilters, _pipelineConfiguration.UseDelimiter);
-            var typedContext = filter.Context as IAppSession;
-            _sessionRefHolder[typedContext!.SessionID] = new RegionTypeMapping(0, _pipelineConfiguration.Language);
-            _filtersByConnection[connection] = filter;
-            return filter;
-        }
-
-        /// <summary>
         /// Creates a pipeline filter.
         /// </summary>
         /// <returns>A configured pipeline filter.</returns>
@@ -136,19 +121,13 @@ namespace NosCore.Networking
         /// <param name="session">The disconnected session.</param>
         public void OnSessionClosed(IAppSession session)
         {
-            _filtersByConnection.TryRemove(session.Connection, out _);
             if (_clientsBySession.TryRemove(session.SessionID, out var client))
             {
                 _disconnectHandler?.Invoke(client);
             }
-        }
 
-        /// <summary>
-        /// Handles an incoming packet without waiting for the handler to finish.
-        /// </summary>
-        /// <param name="session">The session that received the packet.</param>
-        /// <param name="package">The received package.</param>
-        public void HandlePackage(IAppSession session, NosPackageInfo package) => _ = HandlePackageAsync(session, package);
+            _sessionRefHolder.TryRemove(session.SessionID, out _);
+        }
 
         /// <summary>
         /// Handles an incoming packet.

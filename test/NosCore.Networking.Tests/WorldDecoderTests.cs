@@ -12,6 +12,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NosCore.Networking.Encoding;
+using NosCore.Networking.Extensions;
 using NosCore.Networking.Resource;
 using NosCore.Networking.SessionRef;
 using NosCore.Packets;
@@ -27,15 +28,14 @@ namespace NosCore.Networking.Tests
         private const int ConnectedSession = 2;
         private const int ArrivingSession = 70;
 
-        private static readonly System.Text.Encoding Cp1250 = System.Text.CodePagesEncodingProvider.Instance.GetEncoding(1250)!;
-        private static readonly System.Text.Encoding Cp1252 = System.Text.CodePagesEncodingProvider.Instance.GetEncoding(1252)!;
+        private static readonly System.Text.Encoding Cp1250 = RegionType.PL.GetEncoding();
+        private static readonly System.Text.Encoding Cp1252 = RegionType.EN.GetEncoding();
 
-        private SessionsWithTraffic _sessions = null!;
-        private WorldDecoder _decoder = null!;
+        private SessionsWithTraffic _sessions;
+        private WorldDecoder _decoder;
         private UnresolvedPacket? _connectedPacket;
 
-        [TestInitialize]
-        public void Setup()
+        public WorldDecoderTests()
         {
             _sessions = new SessionsWithTraffic();
             _sessions["connected"] = new RegionTypeMapping(ConnectedSession, RegionType.EN);

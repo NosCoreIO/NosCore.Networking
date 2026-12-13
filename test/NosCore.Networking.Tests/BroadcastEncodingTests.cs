@@ -27,13 +27,12 @@ namespace NosCore.Networking.Tests
         private readonly Mock<ISerializer> _serializer = new();
         private readonly SessionRefHolder _sessions = new();
         private readonly Dictionary<string, byte[]> _sent = new();
-        private WorldEncoder _encoder = null!;
-        private ISessionGroup _group = null!;
+        private WorldEncoder _encoder;
+        private ISessionGroup _group;
 
-        [TestInitialize]
-        public void Setup()
+        public BroadcastEncodingTests()
         {
-            _serializer.Setup(s => s.Serialize(It.IsAny<IPacket>())).Returns("mv 3 1 2 3 4");
+            _serializer.Setup(s => s.Serialize(It.IsAny<IPacket>())).Returns("abc 3 1 2 3 4");
             _encoder = new WorldEncoder(_serializer.Object, _sessions);
             _group = new SessionGroupFactory(NullLogger<SessionGroup.SessionGroup>.Instance,
                 new Mock<ILogLanguageLocalizer<LogLanguageKey>>().Object).Create();

@@ -54,7 +54,7 @@ namespace NosCore.Networking.Encoding
                 return packets.SelectMany(packet =>
                 {
                     var packetString = _serializer.Serialize(packet);
-                    var tmp = _sessionRefHolder[clientSessionId].RegionType.GetEncoding()!.GetBytes($"{packetString} ");
+                    var tmp = _sessionRefHolder[clientSessionId].RegionType.GetEncoding().GetBytes($"{packetString} ");
                     for (var i = 0; i < packetString.Length; i++)
                     {
                         tmp[i] = Convert.ToByte(tmp[i] + 15);

@@ -66,18 +66,18 @@ namespace NosCore.Networking
                 channelGroup.LastPackets.TryDequeue(out _);
             }
 
-            if (channelGroup.Sessions == null!)
+            if (channelGroup.Sessions is null)
             {
                 return;
             }
 
             if (matcher == null)
             {
-                await channelGroup.Sessions.Broadcast(packetDefinitions).ConfigureAwait(false);
+                await channelGroup.Sessions.Broadcast(packetDefinitions);
             }
             else
             {
-                await channelGroup.Sessions.Broadcast(packetDefinitions, matcher).ConfigureAwait(false);
+                await channelGroup.Sessions.Broadcast(packetDefinitions, matcher);
             }
         }
 

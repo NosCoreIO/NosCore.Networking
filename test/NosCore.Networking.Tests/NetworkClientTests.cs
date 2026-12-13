@@ -24,14 +24,13 @@ namespace NosCore.Networking.Tests
     {
         private static readonly byte[] Encoded = [1, 2, 3];
 
-        private Mock<IEncoder> _encoder = null!;
-        private Mock<IChannel> _channel = null!;
-        private Mock<ILogger> _logger = null!;
-        private NetworkClient _client = null!;
-        private string _key = null!;
+        private Mock<IEncoder> _encoder;
+        private Mock<IChannel> _channel;
+        private Mock<ILogger> _logger;
+        private NetworkClient _client;
+        private string _key;
 
-        [TestInitialize]
-        public void Setup()
+        public NetworkClientTests()
         {
             _key = Guid.NewGuid().ToString();
             _encoder = new Mock<IEncoder>();
