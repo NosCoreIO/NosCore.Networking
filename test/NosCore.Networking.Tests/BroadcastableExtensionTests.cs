@@ -17,11 +17,10 @@ namespace NosCore.Networking.Tests
     [TestClass]
     public class BroadcastableExtensionTests
     {
-        private Mock<ISessionGroup> _sessions = null!;
-        private Broadcastable _map = null!;
+        private Mock<ISessionGroup> _sessions;
+        private Broadcastable _map;
 
-        [TestInitialize]
-        public void Setup()
+        public BroadcastableExtensionTests()
         {
             _sessions = new Mock<ISessionGroup>();
             _map = new Broadcastable { Sessions = _sessions.Object };
@@ -80,7 +79,7 @@ namespace NosCore.Networking.Tests
 
         private sealed class Broadcastable : IBroadcastable
         {
-            public ISessionGroup Sessions { get; set; } = null!;
+            public ISessionGroup Sessions { get; set; } = new Mock<ISessionGroup>().Object;
 
             public ConcurrentQueue<IPacket> LastPackets { get; } = new();
 

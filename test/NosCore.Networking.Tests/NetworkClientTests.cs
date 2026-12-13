@@ -24,14 +24,13 @@ namespace NosCore.Networking.Tests
     {
         private static readonly byte[] Encoded = [1, 2, 3];
 
-        private Mock<IEncoder> _encoder = null!;
-        private Mock<IChannel> _channel = null!;
-        private Mock<ILogger> _logger = null!;
-        private NetworkClient _client = null!;
-        private string _key = null!;
+        private Mock<IEncoder> _encoder;
+        private Mock<IChannel> _channel;
+        private Mock<ILogger> _logger;
+        private NetworkClient _client;
+        private string _key;
 
-        [TestInitialize]
-        public void Setup()
+        public NetworkClientTests()
         {
             _key = Guid.NewGuid().ToString();
             _encoder = new Mock<IEncoder>();
@@ -153,6 +152,39 @@ namespace NosCore.Networking.Tests
             await _client.SendPacketAsync(ValidPacket());
 
             _channel.Verify(c => c.SendAsync(It.IsAny<ReadOnlyMemory<byte>>()), Times.Never);
+            VerifyLogged(LogLevel.Debug, LogLanguageKey.SEND_ON_CLOSED_CONNECTION);
+            VerifyNothingLogged(LogLevel.Warning);
+        }
+
+        [TestMethod]
+        public async Task AClosedConnectionIsNotEncodedFor()
+        {
+            _channel.SetupGet(c => c.IsClosed).Returns(true);
+            _encoder.Setup(e => e.Encode(It.IsAny<string>(), It.IsAny<IEnumerable<IPacket>>()))
+                .Throws<KeyNotFoundException>();
+            _client.RegisterChannel(_channel.Object);
+
+            await _client.SendPacketAsync(ValidPacket());
+
+            _encoder.Verify(e => e.Encode(It.IsAny<string>(), It.IsAny<IEnumerable<IPacket>>()), Times.Never);
+            VerifyLogged(LogLevel.Debug, LogLanguageKey.SEND_ON_CLOSED_CONNECTION);
+            VerifyNothingLogged(LogLevel.Warning);
+        }
+
+        [TestMethod]
+        public async Task AConnectionClosingWhileEncodingIsNotAWarning()
+        {
+            var closed = false;
+            _channel.SetupGet(c => c.IsClosed).Returns(() => closed);
+            _encoder.Setup(e => e.Encode(It.IsAny<string>(), It.IsAny<IEnumerable<IPacket>>())).Returns(() =>
+            {
+                closed = true;
+                throw new KeyNotFoundException();
+            });
+            _client.RegisterChannel(_channel.Object);
+
+            await _client.SendPacketAsync(ValidPacket());
+
             VerifyLogged(LogLevel.Debug, LogLanguageKey.SEND_ON_CLOSED_CONNECTION);
             VerifyNothingLogged(LogLevel.Warning);
         }

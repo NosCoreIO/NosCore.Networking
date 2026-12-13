@@ -38,15 +38,16 @@ namespace NosCore.Networking.Filters
             _useDelimiter = useDelimiter;
         }
 
+        // SuperSocket declares the package non-null but reads null as "no complete frame yet".
+#pragma warning disable CS8603
         public NosPackageInfo Filter(ref SequenceReader<byte> reader)
         {
-            var typedCtx = Context as IAppSession;
-            if (reader.Remaining == 0)
+            if (Context is not IAppSession typedCtx || reader.Remaining == 0)
             {
-                return default!;
+                return null;
             }
 
-            if (!_sessionRefHolder.TryGetValue(typedCtx!.SessionID, out var mapper))
+            if (!_sessionRefHolder.TryGetValue(typedCtx.SessionID, out var mapper))
             {
                 mapper = new RegionTypeMapping(0, NosCore.Shared.Enumerations.RegionType.EN);
                 _sessionRefHolder.Add(typedCtx.SessionID, mapper);
@@ -59,7 +60,7 @@ namespace NosCore.Networking.Filters
 
                 if (!reader.TryReadTo(out ReadOnlySequence<byte> frame, delimiter, advancePastDelimiter: true))
                 {
-                    return default!;
+                    return null;
                 }
 
                 frameData = frame.ToArray();
@@ -73,13 +74,15 @@ namespace NosCore.Networking.Filters
             var filteredData = ApplyFilters(frameData);
             if (filteredData == null)
             {
-                return default!;
+                return null;
             }
 
             var packets = _decoder.Decode(typedCtx.SessionID, filteredData.AsSpan());
 
             return new NosPackageInfo { Packets = packets };
         }
+
+#pragma warning restore CS8603
 
         private byte[]? ApplyFilters(byte[] data)
         {

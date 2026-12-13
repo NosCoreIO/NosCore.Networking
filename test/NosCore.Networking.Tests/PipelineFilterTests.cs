@@ -27,12 +27,11 @@ namespace NosCore.Networking.Tests
         private const string Session = "session";
         private const byte FirstFrameEnd = 0x0E;
 
-        private SessionRefHolder _sessions = null!;
-        private RecordingDecoder _decoder = null!;
-        private Mock<IAppSession> _appSession = null!;
+        private SessionRefHolder _sessions;
+        private RecordingDecoder _decoder;
+        private Mock<IAppSession> _appSession;
 
-        [TestInitialize]
-        public void Setup()
+        public PipelineFilterTests()
         {
             _sessions = new SessionRefHolder();
             _decoder = new RecordingDecoder();
@@ -163,7 +162,8 @@ namespace NosCore.Networking.Tests
         [TestMethod]
         public void AConnectionWithoutAnAddressIsNotDecodedWhenThereAreRequestFilters()
         {
-            _appSession.SetupGet(s => s.RemoteEndPoint).Returns((EndPoint)null!);
+            _appSession = new Mock<IAppSession>();
+            _appSession.SetupGet(s => s.SessionID).Returns(Session);
 
             var (package, _) = Run(Filter(false, new Appending(7)), 1);
 

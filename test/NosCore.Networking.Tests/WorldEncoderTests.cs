@@ -19,12 +19,11 @@ namespace NosCore.Networking.Tests
     {
         private const string Session = "session";
 
-        private Mock<ISerializer> _serializer = null!;
-        private SessionRefHolder _sessions = null!;
-        private WorldEncoder _encoder = null!;
+        private Mock<ISerializer> _serializer;
+        private SessionRefHolder _sessions;
+        private WorldEncoder _encoder;
 
-        [TestInitialize]
-        public void Setup()
+        public WorldEncoderTests()
         {
             _serializer = new Mock<ISerializer>();
             _sessions = new SessionRefHolder();

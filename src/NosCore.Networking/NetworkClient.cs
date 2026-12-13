@@ -130,10 +130,22 @@ namespace NosCore.Networking
                 return;
             }
 
+            // A closed connection's session is already forgotten, so encoding for it fails.
+            if (_channel.IsClosed)
+            {
+                _logger.LogDebug(_logLanguage[LogLanguageKey.SEND_ON_CLOSED_CONNECTION], SessionId);
+                return;
+            }
+
             byte[] bytes;
             try
             {
                 bytes = _encoder.Encode(SessionKey, packetList);
+            }
+            catch (Exception) when (_channel.IsClosed)
+            {
+                _logger.LogDebug(_logLanguage[LogLanguageKey.SEND_ON_CLOSED_CONNECTION], SessionId);
+                return;
             }
             catch (Exception ex)
             {
@@ -160,12 +172,24 @@ namespace NosCore.Networking
                 return;
             }
 
+            // A closed connection's session is already forgotten, so encoding for it fails.
+            if (_channel.IsClosed)
+            {
+                _logger.LogDebug(_logLanguage[LogLanguageKey.SEND_ON_CLOSED_CONNECTION], SessionId);
+                return;
+            }
+
             byte[] bytes;
             try
             {
                 bytes = _encoder is ISharedEncoder shared
                     ? encoded.GetOrAdd((_encoder, shared.EncodingOf(SessionKey)), _ => _encoder.Encode(SessionKey, packets))
                     : _encoder.Encode(SessionKey, packets);
+            }
+            catch (Exception) when (_channel.IsClosed)
+            {
+                _logger.LogDebug(_logLanguage[LogLanguageKey.SEND_ON_CLOSED_CONNECTION], SessionId);
+                return;
             }
             catch (Exception ex)
             {

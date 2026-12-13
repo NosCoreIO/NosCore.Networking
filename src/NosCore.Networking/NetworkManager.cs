@@ -73,12 +73,12 @@ namespace NosCore.Networking
                         async session =>
                         {
                             _pipelineFactory.OnSessionConnected(session);
-                            await Task.CompletedTask.ConfigureAwait(false);
+                            await Task.CompletedTask;
                         },
                         async (session, e) =>
                         {
                             _pipelineFactory.OnSessionClosed(session);
-                            await Task.CompletedTask.ConfigureAwait(false);
+                            await Task.CompletedTask;
                         })
                     .ConfigureSuperSocket(options =>
                     {

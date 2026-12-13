@@ -27,13 +27,12 @@ namespace NosCore.Networking.Tests
         private readonly Mock<ISerializer> _serializer = new();
         private readonly SessionRefHolder _sessions = new();
         private readonly Dictionary<string, byte[]> _sent = new();
-        private WorldEncoder _encoder = null!;
-        private ISessionGroup _group = null!;
+        private WorldEncoder _encoder;
+        private ISessionGroup _group;
 
-        [TestInitialize]
-        public void Setup()
+        public BroadcastEncodingTests()
         {
-            _serializer.Setup(s => s.Serialize(It.IsAny<IPacket>())).Returns("mv 3 1 2 3 4");
+            _serializer.Setup(s => s.Serialize(It.IsAny<IPacket>())).Returns("abc 3 1 2 3 4");
             _encoder = new WorldEncoder(_serializer.Object, _sessions);
             _group = new SessionGroupFactory(NullLogger<SessionGroup.SessionGroup>.Instance,
                 new Mock<ILogLanguageLocalizer<LogLanguageKey>>().Object).Create();
@@ -79,6 +78,17 @@ namespace NosCore.Networking.Tests
             Assert.AreEqual(2, _sent.Count);
         }
 
+        [TestMethod]
+        public async Task AClosedClientWhoseSessionIsGoneIsSkipped()
+        {
+            Join("a", RegionType.EN);
+            Join("gone", RegionType.EN, closed: true);
+
+            await _group.Broadcast([Packet()]);
+
+            CollectionAssert.AreEquivalent(new[] { "a" }, _sent.Keys.ToArray());
+        }
+
         private static IPacket Packet()
         {
             var packet = new Mock<IPacket>();
@@ -86,11 +96,16 @@ namespace NosCore.Networking.Tests
             return packet.Object;
         }
 
-        private void Join(string key, RegionType region)
+        private void Join(string key, RegionType region, bool closed = false)
         {
-            _sessions[key] = new RegionTypeMapping(1, region);
+            if (!closed)
+            {
+                _sessions[key] = new RegionTypeMapping(1, region);
+            }
+
             var channel = new Mock<IChannel>();
             channel.SetupGet(c => c.Id).Returns(key);
+            channel.SetupGet(c => c.IsClosed).Returns(closed);
             channel.Setup(c => c.SendAsync(It.IsAny<ReadOnlyMemory<byte>>()))
                 .Callback<ReadOnlyMemory<byte>>(data =>
                 {
