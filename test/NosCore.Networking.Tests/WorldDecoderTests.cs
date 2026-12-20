@@ -89,13 +89,58 @@ namespace NosCore.Networking.Tests
         public void NumbersPackedTwoToAByteDecode()
         {
             var frame = ClientCipher.Frame(ConnectedSession,
-                ClientCipher.Packed("6001 "), ClientCipher.Raw("walk", Cp1252), ClientCipher.Packed(" 10.5 -12n"));
+                ClientCipher.Packed("6001 ", Cp1252), ClientCipher.Raw("walk", Cp1252), ClientCipher.Packed(" 10.5 -12", Cp1252));
 
             var packet = (UnresolvedPacket)_decoder.Decode("connected", frame).Single();
 
             Assert.AreEqual((ushort)6001, packet.KeepAliveId);
             Assert.AreEqual("walk", packet.Header);
-            Assert.AreEqual("10.5 -12n", packet.Body);
+            Assert.AreEqual("10.5 -12", packet.Body);
+        }
+
+        [TestMethod]
+        public void AByteFFPackedWithTheNumbersDecodesAsItsLetter()
+        {
+            var cp1251 = RegionType.RU.GetEncoding();
+            _sessions["russian"] = new RegionTypeMapping(ConnectedSession, RegionType.RU);
+            var frame = ClientCipher.Frame(ConnectedSession,
+                ClientCipher.Packed("6001 ", cp1251), ClientCipher.Raw("say", cp1251), ClientCipher.Packed(" я", cp1251));
+
+            var packet = (UnresolvedPacket)_decoder.Decode("russian", frame).Single();
+
+            Assert.AreEqual("я", packet.Body);
+        }
+
+        [TestMethod]
+        public void RawRunsLongerThan0x7AFromTheClientDecode()
+        {
+            var text = new string('a', 300);
+
+            var packet = (UnresolvedPacket)_decoder.Decode("connected",
+                ClientCipher.Encrypt($"6001 say {text}", ConnectedSession, Cp1252)).Single();
+
+            Assert.AreEqual(text, packet.Body);
+        }
+
+        // The client's own frame for "6001 say ÿ" in session 2: its packer sends byte 0xFF as nibble 14.
+        [TestMethod]
+        public void TheClientsFrameWithByteFFDecodes()
+        {
+            var packet = (UnresolvedPacket)_decoder.Decode("connected", Convert.FromHexString("c7e6875245cee0c8c46041")).Single();
+
+            Assert.AreEqual("ÿ", packet.Body);
+        }
+
+        // The client's own frame for "6001 say " and 123 a's in session 2: one raw count of 0x7B.
+        [TestMethod]
+        public void TheClientsFrameWith123RawBytesDecodes()
+        {
+            var frame = Convert.FromHexString("c7e6875245cee0c8c352bd")
+                .Concat(Enumerable.Repeat((byte)0xE0, 123)).Append((byte)0x41).ToArray();
+
+            var packet = (UnresolvedPacket)_decoder.Decode("connected", frame).Single();
+
+            Assert.AreEqual(new string('a', 123), packet.Body);
         }
 
         [TestMethod]
@@ -211,22 +256,20 @@ namespace NosCore.Networking.Tests
                 return wire.ToArray();
             }
 
-            // One raw chunk, so packets up to 0x7A bytes.
             public static byte[] Encrypt(string packet, int session, System.Text.Encoding codePage) =>
                 Frame(session, Raw(packet, codePage));
 
-            // Bytes XORed with 0xFF, behind a count byte.
-            public static byte[] Raw(string text, System.Text.Encoding codePage)
-            {
-                var plain = codePage.GetBytes(text);
-                return new[] { (byte)plain.Length }.Concat(plain.Select(b => (byte)(b ^ 0xFF))).ToArray();
-            }
+            // Bytes XORed with 0xFF, up to 0x7E behind each count byte.
+            public static byte[] Raw(string text, System.Text.Encoding codePage) =>
+                codePage.GetBytes(text).Chunk(0x7E)
+                    .SelectMany(chunk => chunk.Select(b => (byte)(b ^ 0xFF)).Prepend((byte)chunk.Length)).ToArray();
 
-            // Characters from " -.0123456789n" as nibbles, two to a byte, behind a count with its high bit set.
-            public static byte[] Packed(string text)
+            // Bytes from " -.0123456789" and 0xFF as nibbles 1 to 14, two to a byte, behind a count with its high bit set.
+            public static byte[] Packed(string text, System.Text.Encoding codePage)
             {
-                var nibbles = text.Select(c => " -.0123456789n".IndexOf(c) + 1).ToArray();
-                var packed = new List<byte> { (byte)(0x80 | text.Length) };
+                var alphabet = Cp1252.GetBytes(" -.0123456789").Append((byte)0xFF).ToList();
+                var nibbles = codePage.GetBytes(text).Select(b => alphabet.IndexOf(b) + 1).ToArray();
+                var packed = new List<byte> { (byte)(0x80 | nibbles.Length) };
                 for (var i = 0; i < nibbles.Length; i += 2)
                 {
                     var low = i + 1 < nibbles.Length ? nibbles[i + 1] : 0;

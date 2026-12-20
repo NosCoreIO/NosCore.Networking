@@ -10,6 +10,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NosCore.Networking.Encoding;
+using NosCore.Networking.Extensions;
 using NosCore.Networking.Resource;
 using NosCore.Networking.SessionRef;
 using NosCore.Packets.Interfaces;
@@ -48,6 +49,21 @@ namespace NosCore.Networking.Tests
             var wire = _encoder.Encode(Session, [new Mock<IPacket>().Object]);
 
             CollectionAssert.AreEqual("failc 5".Select(c => (byte)(c + 15)).Append((byte)25).ToArray(), wire);
+        }
+
+        [TestMethod]
+        [DataRow("name Señor", RegionType.EN)]
+        [DataRow("name ÿ", RegionType.EN)]
+        [DataRow("name Jürgen Größe", RegionType.DE)]
+        [DataRow("name Сергей Мясников", RegionType.RU)]
+        public void BytesFrom0xF1UpWrapAroundAsTheClientUnwrapsThem(string text, RegionType region)
+        {
+            _sessions[Session] = new RegionTypeMapping(0, region);
+            _serializer.Setup(s => s.Serialize(It.IsAny<IPacket>())).Returns(text);
+
+            var wire = _encoder.Encode(Session, [new Mock<IPacket>().Object]);
+
+            Assert.AreEqual(text, ClientDecrypt(wire, region.GetEncoding()));
         }
 
         [TestMethod]
@@ -132,6 +148,14 @@ namespace NosCore.Networking.Tests
         private static byte[] ClientEncrypt(string text)
         {
             return text.Select(c => (byte)(((c ^ 195) + 15) & 0xFF)).ToArray();
+        }
+
+        // The client takes 15 off each byte, wrapping, until the byte that becomes '\n'.
+        private static string ClientDecrypt(byte[] wire, System.Text.Encoding codePage)
+        {
+            var plain = wire.Select(b => (byte)((b - 15) & 0xFF)).ToArray();
+            Assert.AreEqual((byte)'\n', plain[^1]);
+            return codePage.GetString(plain, 0, plain.Length - 1);
         }
     }
 }
