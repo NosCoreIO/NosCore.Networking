@@ -55,9 +55,10 @@ namespace NosCore.Networking.Encoding
                 {
                     var packetString = _serializer.Serialize(packet);
                     var tmp = _sessionRefHolder[clientSessionId].RegionType.GetEncoding().GetBytes($"{packetString} ");
-                    for (var i = 0; i < packetString.Length; i++)
+                    // The client takes 15 off each byte and wraps, so 0xF1 and above wrap here too.
+                    for (var i = 0; i < tmp.Length - 1; i++)
                     {
-                        tmp[i] = Convert.ToByte(tmp[i] + 15);
+                        tmp[i] = unchecked((byte)(tmp[i] + 15));
                     }
 
                     tmp[^1] = 25;

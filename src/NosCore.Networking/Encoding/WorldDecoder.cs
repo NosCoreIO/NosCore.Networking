@@ -47,11 +47,13 @@ namespace NosCore.Networking.Encoding
         private static string DecryptPrivate(string str, RegionType region)
         {
             var receiveData = new List<byte>();
-            char[] table = { ' ', '-', '.', '0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'n' };
+            // Nibbles 1 to 14; the client packs byte 0xFF as 14 alongside the digits.
+            byte[] table = { 0x20, 0x2D, 0x2E, 0x30, 0x31, 0x32, 0x33, 0x34, 0x35, 0x36, 0x37, 0x38, 0x39, 0xFF };
             int count;
             for (count = 0; count < str.Length; count++)
             {
-                if (str[count] <= 0x7A)
+                // A count byte without its high bit starts raw bytes; the client sends up to 0x7E at a time.
+                if (str[count] < 0x80)
                 {
                     int len = str[count];
 
@@ -90,13 +92,13 @@ namespace NosCore.Networking.Encoding
 
                         if ((highbyte != 0x0) && (highbyte != 0xF))
                         {
-                            receiveData.Add(unchecked((byte)table[highbyte - 1]));
+                            receiveData.Add(table[highbyte - 1]);
                             i++;
                         }
 
                         if ((lowbyte != 0x0) && (lowbyte != 0xF))
                         {
-                            receiveData.Add(unchecked((byte)table[lowbyte - 1]));
+                            receiveData.Add(table[lowbyte - 1]);
                         }
                     }
                 }
