@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 // -----------------------------------
 
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -50,7 +51,9 @@ namespace NosCore.Networking
         public static async Task SendPacketsAsync(this IBroadcastable channelGroup, IEnumerable<IPacket> packets,
             ISessionMatcher? matcher)
         {
-            var packetDefinitions = (packets as IPacket[] ?? packets).Where(c => c != null).ToArray();
+            var packetDefinitions = packets is IPacket[] array && Array.IndexOf(array, null) < 0
+                ? array
+                : packets.Where(c => c != null).ToArray();
             if (packetDefinitions.Length == 0)
             {
                 return;

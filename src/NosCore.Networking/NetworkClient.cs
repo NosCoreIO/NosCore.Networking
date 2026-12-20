@@ -158,8 +158,7 @@ namespace NosCore.Networking
 
         // One broadcast to many clients: the packets are checked by the first client only, and
         // clients whose encoder gives the same encoding share the encoded bytes.
-        internal async Task SendBroadcastAsync(IReadOnlyList<IPacket> packets, bool check,
-            ConcurrentDictionary<(IEncoder, object), byte[]> encoded)
+        internal async Task SendBroadcastAsync(IReadOnlyList<IPacket> packets, bool check, SharedEncodings encodings)
         {
             if (check)
             {
@@ -183,7 +182,7 @@ namespace NosCore.Networking
             try
             {
                 bytes = _encoder is ISharedEncoder shared
-                    ? encoded.GetOrAdd((_encoder, shared.EncodingOf(SessionKey)), _ => _encoder.Encode(SessionKey, packets))
+                    ? encodings.GetOrEncode(shared, SessionKey, packets)
                     : _encoder.Encode(SessionKey, packets);
             }
             catch (Exception) when (_channel.IsClosed)
@@ -223,11 +222,11 @@ namespace NosCore.Networking
             }
         }
 
-        private void Remember(IEnumerable<IPacket> packets)
+        private void Remember(IReadOnlyList<IPacket> packets)
         {
-            foreach (var packet in packets)
+            for (var i = 0; i < packets.Count; i++)
             {
-                LastPackets.Enqueue(packet);
+                LastPackets.Enqueue(packets[i]);
             }
 
             while (LastPackets.Count > MaxPacketsBuffer)
