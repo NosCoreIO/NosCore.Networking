@@ -5,11 +5,13 @@
 // -----------------------------------
 
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using NosCore.Networking.Extensions;
 using NosCore.Networking.SessionRef;
 using NosCore.Packets.Interfaces;
+using NosCore.Shared.Enumerations;
 
 namespace NosCore.Networking.Encoding
 {
@@ -18,6 +20,8 @@ namespace NosCore.Networking.Encoding
     /// </summary>
     public class WorldEncoder : ISharedEncoder
     {
+        private static readonly ConcurrentDictionary<RegionType, object> BoxedRegions = new();
+
         private readonly ISerializer _serializer;
         private readonly ISessionRefHolder _sessionRefHolder;
 
@@ -33,7 +37,8 @@ namespace NosCore.Networking.Encoding
         }
 
         /// <inheritdoc />
-        public object EncodingOf(string clientSessionId) => _sessionRefHolder[clientSessionId].RegionType;
+        public object EncodingOf(string clientSessionId) =>
+            BoxedRegions.GetOrAdd(_sessionRefHolder[clientSessionId].RegionType, static region => region);
 
         /// <summary>
         /// Encodes a collection of packets into a byte array using world server encoding.

@@ -8,7 +8,6 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using NosCore.Networking.Encoding;
-using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
 using NosCore.Networking.Resource;
@@ -42,9 +41,9 @@ public class SessionGroup : ISessionGroup
     /// </summary>
     /// <param name="packetDefinitions">The array of packets to broadcast.</param>
     /// <returns>A task representing the asynchronous broadcast operation.</returns>
-    public async Task Broadcast(IPacket[] packetDefinitions)
+    public Task Broadcast(IPacket[] packetDefinitions)
     {
-        await SendAsync(_sessions, packetDefinitions);
+        return SendAsync(packetDefinitions, null);
     }
 
     /// <summary>
@@ -53,36 +52,62 @@ public class SessionGroup : ISessionGroup
     /// <param name="packetDefinitions">The array of packets to broadcast.</param>
     /// <param name="sessionMatcher">The matcher to filter which sessions receive the packets.</param>
     /// <returns>A task representing the asynchronous broadcast operation.</returns>
-    public async Task Broadcast(IPacket[] packetDefinitions, ISessionMatcher sessionMatcher)
+    public Task Broadcast(IPacket[] packetDefinitions, ISessionMatcher sessionMatcher)
     {
-        await SendAsync(_sessions.Where(kvp => sessionMatcher.Matches(kvp.Key)), packetDefinitions);
+        return SendAsync(packetDefinitions, sessionMatcher);
     }
 
-    private async Task SendAsync(IEnumerable<KeyValuePair<string, INetworkClient>> sessions, IPacket[] packets)
+    // Runs on every broadcast of every map, so it only allocates for the sends that do not finish
+    // at once.
+    private async Task SendAsync(IPacket[] packets, ISessionMatcher? matcher)
     {
-        var encoded = new ConcurrentDictionary<(IEncoder, object), byte[]>();
-        var check = true;
-        var tasks = sessions.Select(async kvp =>
+        if (_sessions.IsEmpty)
         {
-            try
+            return;
+        }
+
+        var encodings = new SharedEncodings();
+        var check = true;
+        List<Task>? pending = null;
+        foreach (var (key, session) in _sessions)
+        {
+            if (matcher != null && !matcher.Matches(key))
             {
-                if (kvp.Value is NetworkClient client)
-                {
-                    var first = check;
-                    check = false;
-                    await client.SendBroadcastAsync(packets, first, encoded);
-                }
-                else
-                {
-                    await kvp.Value.SendPacketsAsync(packets);
-                }
+                continue;
             }
-            catch (Exception ex)
+
+            var isClient = session is NetworkClient;
+            var send = SendOneAsync(key, session, packets, isClient && check, encodings);
+            check &= !isClient;
+            if (!send.IsCompletedSuccessfully)
             {
-                _logger.LogWarning(ex, _logLanguage[LogLanguageKey.BROADCAST_ERROR], kvp.Key);
+                (pending ??= []).Add(send);
             }
-        });
-        await Task.WhenAll(tasks);
+        }
+
+        if (pending != null)
+        {
+            await Task.WhenAll(pending);
+        }
+    }
+
+    private async Task SendOneAsync(string key, INetworkClient session, IPacket[] packets, bool check, SharedEncodings encodings)
+    {
+        try
+        {
+            if (session is NetworkClient client)
+            {
+                await client.SendBroadcastAsync(packets, check, encodings);
+            }
+            else
+            {
+                await session.SendPacketsAsync(packets);
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, _logLanguage[LogLanguageKey.BROADCAST_ERROR], key);
+        }
     }
 
     /// <summary>
