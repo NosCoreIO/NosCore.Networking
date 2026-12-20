@@ -144,6 +144,17 @@ namespace NosCore.Networking.Tests
         }
 
         [TestMethod]
+        public void ARawRunCutShortKeepsOnlyTheBytesThatArrived()
+        {
+            var frame = ClientCipher.Frame(ConnectedSession,
+                ClientCipher.Raw("6001 say hi", Cp1252), new byte[] { 0x05, 'a' ^ 0xFF });
+
+            var packet = (UnresolvedPacket)_decoder.Decode("connected", frame).Single();
+
+            Assert.AreEqual("hia", packet.Body);
+        }
+
+        [TestMethod]
         public void SeveralPacketsInOneFrameAllDecode()
         {
             var frame = ClientCipher.Encrypt("6001 walk 10 12", ConnectedSession, Cp1252)

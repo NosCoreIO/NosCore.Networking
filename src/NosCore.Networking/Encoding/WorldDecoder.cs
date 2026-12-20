@@ -55,22 +55,13 @@ namespace NosCore.Networking.Encoding
                 // A count byte without its high bit starts raw bytes; the client sends up to 0x7E at a time.
                 if (str[count] < 0x80)
                 {
-                    int len = str[count];
+                    // A run cut short keeps only the bytes that arrived.
+                    var len = Math.Min(str[count], str.Length - count - 1);
 
                     for (var i = 0; i < len; i++)
                     {
                         count++;
-
-                        try
-                        {
-                            receiveData.Add(unchecked((byte)(str[count] ^ 0xFF)));
-                        }
-#pragma warning disable CA1031 // Do not catch general exception types
-                        catch
-#pragma warning restore CA1031 // Do not catch general exception types
-                        {
-                            receiveData.Add(255);
-                        }
+                        receiveData.Add(unchecked((byte)(str[count] ^ 0xFF)));
                     }
                 }
                 else
