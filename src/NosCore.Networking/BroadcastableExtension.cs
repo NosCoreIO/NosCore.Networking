@@ -4,7 +4,6 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 // -----------------------------------
 
-using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -51,9 +50,7 @@ namespace NosCore.Networking
         public static async Task SendPacketsAsync(this IBroadcastable channelGroup, IEnumerable<IPacket> packets,
             ISessionMatcher? matcher)
         {
-            var packetDefinitions = packets is IPacket[] array && Array.IndexOf(array, null) < 0
-                ? array
-                : packets.Where(c => c != null).ToArray();
+            var packetDefinitions = NonNullCopy(packets);
             if (packetDefinitions.Length == 0)
             {
                 return;
@@ -94,6 +91,36 @@ namespace NosCore.Networking
         public static Task SendPacketsAsync(this IBroadcastable channelGroup, IEnumerable<IPacket> packets)
         {
             return channelGroup.SendPacketsAsync(packets, null);
+        }
+
+        // The sends may still read the array after the caller gets control back, so they get their own copy.
+        private static IPacket[] NonNullCopy(IEnumerable<IPacket> packets)
+        {
+            if (packets is not IPacket[] array)
+            {
+                return packets.Where(c => c != null).ToArray();
+            }
+
+            var count = 0;
+            foreach (var packet in array)
+            {
+                if (packet != null)
+                {
+                    count++;
+                }
+            }
+
+            var copy = new IPacket[count];
+            var next = 0;
+            foreach (var packet in array)
+            {
+                if (packet != null)
+                {
+                    copy[next++] = packet;
+                }
+            }
+
+            return copy;
         }
     }
 }
