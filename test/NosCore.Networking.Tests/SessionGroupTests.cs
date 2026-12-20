@@ -151,6 +151,47 @@ namespace NosCore.Networking.Tests
             Assert.AreEqual(0, _group.Count);
         }
 
+        [TestMethod]
+        public async Task ABroadcastToAnEmptyGroupDoesNothing()
+        {
+            await _group.Broadcast(_packets);
+
+            Assert.AreEqual(0, _group.Count);
+        }
+
+        [TestMethod]
+        public async Task ABroadcastWaitsForSendsThatHaveNotFinished()
+        {
+            var slow = Client("slow");
+            var release = new TaskCompletionSource();
+            slow.Setup(c => c.SendPacketsAsync(It.IsAny<IEnumerable<IPacket>>())).Returns(release.Task);
+            _group.Add(slow.Object);
+
+            var broadcast = _group.Broadcast(_packets);
+            Assert.IsFalse(broadcast.IsCompleted);
+
+            release.SetResult();
+            await broadcast;
+            slow.Verify(c => c.SendPacketsAsync(_packets), Times.Once);
+        }
+
+        [TestMethod]
+        public async Task ASlowFailingMemberIsLoggedNotThrown()
+        {
+            var broken = Client("broken");
+            broken.Setup(c => c.SendPacketsAsync(It.IsAny<IEnumerable<IPacket>>()))
+                .Returns(async () =>
+                {
+                    await Task.Yield();
+                    throw new InvalidOperationException();
+                });
+            _group.Add(broken.Object);
+
+            await _group.Broadcast(_packets);
+
+            broken.Verify(c => c.SendPacketsAsync(_packets), Times.Once);
+        }
+
         private static Mock<INetworkClient> Client(string key)
         {
             var client = new Mock<INetworkClient>();
