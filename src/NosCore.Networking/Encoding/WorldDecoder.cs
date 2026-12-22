@@ -250,13 +250,11 @@ namespace NosCore.Networking.Encoding
                     {
                         _logger.LogWarning(_logLanguage[LogLanguageKey.ERROR_DECODING],
                             ex.Data["Packet"]);
-                        ushort? keepalive = null;
-                        if (ushort.TryParse(ex.Data["Packet"]?.ToString()?.Split(" ")[0], out var kpalive))
-                        {
-                            keepalive = kpalive;
-                        }
+                        // The account name opening a session is a bare line, which may start like a packet.
+                        var words = ex.Data["Packet"]?.ToString()?.Split(' ', StringSplitOptions.RemoveEmptyEntries) ?? [];
+                        ushort? keepalive = ushort.TryParse(words.FirstOrDefault(), out var kpalive) ? kpalive : null;
                         return new UnresolvedPacket
-                        { KeepAliveId = keepalive, Header = "0" };
+                        { KeepAliveId = keepalive, Header = words.ElementAtOrDefault(keepalive == null ? 0 : 1) ?? "0" };
                     }
                 }));
             }
