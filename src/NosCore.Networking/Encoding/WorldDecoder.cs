@@ -180,7 +180,6 @@ namespace NosCore.Networking.Encoding
         {
             var continueToDecode = true;
             var temp = new List<IPacket>();
-            var encryptedString = "";
             var mapper = _sessionRefHolder[clientSessionId];
             var region = mapper.RegionType;
             var sessionId = mapper.SessionId;
@@ -216,44 +215,21 @@ namespace NosCore.Networking.Encoding
                 sessionNumber &= 0xFF;
                 sessionNumber &= unchecked((byte)0x80000003);
 
-                switch (sessionNumber)
+                var key = unchecked((byte)(sessionKey + 0x40));
+                var encryptedString = string.Create(str.Length, (str, key, sessionNumber), static (chars, state) =>
                 {
-                    case 0:
-                        encryptedString =
-                            (from character in str
-                             let firstbyte = unchecked((byte)(sessionKey + 0x40))
-                             select unchecked((byte)(character - firstbyte))).Aggregate(encryptedString,
-                                (current, highbyte) => current + (char)highbyte);
-                        break;
-
-                    case 1:
-                        encryptedString =
-                            (from character in str
-                             let firstbyte = unchecked((byte)(sessionKey + 0x40))
-                             select unchecked((byte)(character + firstbyte))).Aggregate(encryptedString,
-                                (current, highbyte) => current + (char)highbyte);
-                        break;
-
-                    case 2:
-                        encryptedString =
-                            (from character in str
-                             let firstbyte = unchecked((byte)(sessionKey + 0x40))
-                             select unchecked((byte)((character - firstbyte) ^ 0xC3))).Aggregate(encryptedString,
-                                (current, highbyte) => current + (char)highbyte);
-                        break;
-
-                    case 3:
-                        encryptedString =
-                            (from character in str
-                             let firstbyte = unchecked((byte)(sessionKey + 0x40))
-                             select unchecked((byte)((character + firstbyte) ^ 0xC3))).Aggregate(encryptedString,
-                                (current, highbyte) => current + (char)highbyte);
-                        break;
-
-                    default:
-                        encryptedString += (char)0xF;
-                        break;
-                }
+                    for (var i = 0; i < chars.Length; i++)
+                    {
+                        var character = state.str[i];
+                        chars[i] = (char)(state.sessionNumber switch
+                        {
+                            0 => unchecked((byte)(character - state.key)),
+                            1 => unchecked((byte)(character + state.key)),
+                            2 => unchecked((byte)((character - state.key) ^ 0xC3)),
+                            _ => unchecked((byte)((character + state.key) ^ 0xC3)),
+                        });
+                    }
+                });
 
                 temp.AddRange(encryptedString.Split((char)0xFF, StringSplitOptions.RemoveEmptyEntries).Select(p =>
                 {
