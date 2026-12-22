@@ -61,15 +61,6 @@ namespace NosCore.Networking.Resource {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to {RemoteAddress} blocked by spam filter.
-        /// </summary>
-        public static string BLOCKED_BY_SPAM_FILTER {
-            get {
-                return ResourceManager.GetString("BLOCKED_BY_SPAM_FILTER", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to New client connected. ClientId = {0}.
         /// </summary>
         public static string CLIENT_CONNECTED {
