@@ -138,5 +138,23 @@ namespace NosCore.Networking.Tests
 
             Assert.IsFalse(sessions.ContainsKey("session"));
         }
+
+        [TestMethod]
+        public void AConnectionTheClientClosedLeavesTheRegistry()
+        {
+            var key = Guid.NewGuid().ToString();
+            var client = new Mock<INetworkClient>();
+            client.SetupGet(c => c.SessionKey).Returns(key);
+            client.Setup(c => c.RegisterChannel(It.IsAny<IChannel>())).Callback(() => NetworkClientRegistry.Register(client.Object));
+            var factory = new PipelineFactory(new Mock<IDecoder>().Object, new SessionRefHolder(), [],
+                new Mock<IPipelineConfiguration>().Object, () => client.Object, (_, _) => Task.CompletedTask);
+            var session = new Mock<IAppSession>();
+            session.SetupGet(s => s.SessionID).Returns(key);
+            factory.OnSessionConnected(session.Object);
+
+            factory.OnSessionClosed(session.Object);
+
+            Assert.IsFalse(NetworkClientRegistry.TryGetClient(key, out _));
+        }
     }
 }
