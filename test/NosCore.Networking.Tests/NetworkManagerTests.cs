@@ -35,13 +35,10 @@ namespace NosCore.Networking.Tests
             var port = (ushort)((IPEndPoint)probe.LocalEndpoint).Port;
             probe.Stop();
 
-            var logLanguage = new Mock<ILogLanguageLocalizer<LogLanguageKey>>();
-            logLanguage.Setup(l => l[It.IsAny<LogLanguageKey>()])
-                .Returns((LogLanguageKey key) => new LocalizedString(key.ToString(), key.ToString()));
             var pipelineFactory = new PipelineFactory(new Mock<IDecoder>().Object, new Mock<ISessionRefHolder>().Object, [],
                 new Mock<IPipelineConfiguration>().Object, () => new Mock<INetworkClient>().Object, (_, _) => Task.CompletedTask);
             var manager = new NetworkManager(Options.Create(new ServerConfiguration { Port = port }), pipelineFactory,
-                NullLogger<NetworkManager>.Instance, logLanguage.Object);
+                NullLogger<NetworkManager>.Instance, LogLanguage());
             using var cts = new CancellationTokenSource();
 
             var running = manager.RunServerAsync(cts.Token);
@@ -95,20 +92,58 @@ namespace NosCore.Networking.Tests
             }
         }
 
-        private static RunningServer StartWithIdleTimeout(TimeSpan idle)
+        [TestMethod]
+        public async Task AHandlerCanDisconnectAClientThatKeepsSending()
+        {
+            var handling = new TaskCompletionSource();
+            var flooded = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var closed = new TaskCompletionSource();
+            await using var server = Start(TimeSpan.FromMinutes(5), async (_, client) =>
+            {
+                handling.TrySetResult();
+                await flooded.Task;
+                await client.DisconnectAsync();
+            }, () => new NetworkClient(NullLogger.Instance, LogLanguage(), new Mock<IEncoder>().Object), _ => closed.TrySetResult());
+            using var client = await ConnectedClientAsync(server.Port);
+
+            await client.GetStream().WriteAsync(new byte[] { 0x30 });
+            await handling.Task.WaitAsync(TimeSpan.FromSeconds(10));
+            // A write that stays pending means the server has stopped reading.
+            var chunk = new byte[1024 * 1024];
+            Task write;
+            do
+            {
+                write = client.GetStream().WriteAsync(chunk).AsTask();
+            } while (await Task.WhenAny(write, Task.Delay(TimeSpan.FromSeconds(2))) == write);
+
+            flooded.SetResult();
+
+            await closed.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        }
+
+        private static RunningServer StartWithIdleTimeout(TimeSpan idle) =>
+            Start(idle, (_, _) => Task.CompletedTask, () => new Mock<INetworkClient>().Object);
+
+        private static ILogLanguageLocalizer<LogLanguageKey> LogLanguage()
+        {
+            var logLanguage = new Mock<ILogLanguageLocalizer<LogLanguageKey>>();
+            logLanguage.Setup(l => l[It.IsAny<LogLanguageKey>()])
+                .Returns((LogLanguageKey key) => new LocalizedString(key.ToString(), key.ToString()));
+            return logLanguage.Object;
+        }
+
+        private static RunningServer Start(TimeSpan idle, Func<NosPackageInfo, INetworkClient, Task> packetHandler,
+            Func<INetworkClient> clientFactory, Action<INetworkClient>? disconnectHandler = null)
         {
             var probe = new TcpListener(IPAddress.Loopback, 0);
             probe.Start();
             var port = (ushort)((IPEndPoint)probe.LocalEndpoint).Port;
             probe.Stop();
 
-            var logLanguage = new Mock<ILogLanguageLocalizer<LogLanguageKey>>();
-            logLanguage.Setup(l => l[It.IsAny<LogLanguageKey>()])
-                .Returns((LogLanguageKey key) => new LocalizedString(key.ToString(), key.ToString()));
             var pipelineFactory = new PipelineFactory(new NothingDecoded(), new SessionRefHolder(), [],
-                new Mock<IPipelineConfiguration>().Object, () => new Mock<INetworkClient>().Object, (_, _) => Task.CompletedTask);
+                new Mock<IPipelineConfiguration>().Object, clientFactory, packetHandler, disconnectHandler);
             var manager = new NetworkManager(Options.Create(new ServerConfiguration { Port = port }), pipelineFactory,
-                NullLogger<NetworkManager>.Instance, logLanguage.Object) { IdleTimeout = idle };
+                NullLogger<NetworkManager>.Instance, LogLanguage()) { IdleTimeout = idle };
             var cts = new CancellationTokenSource();
             return new RunningServer(port, cts, manager.RunServerAsync(cts.Token));
         }

@@ -50,10 +50,13 @@ namespace NosCore.Networking
         /// <summary>
         /// Disconnects the channel asynchronously.
         /// </summary>
-        /// <returns>A task representing the asynchronous disconnect operation.</returns>
-        public async Task DisconnectAsync()
+        /// <returns>A task that completes once the connection is closing, without waiting for it to end.</returns>
+        public Task DisconnectAsync()
         {
-            await _session.CloseAsync(CloseReason.LocalClosing);
+            // The connection ends only once what it already read is handled, so a packet handler
+            // that waited for it here would wait on itself.
+            _ = _session.CloseAsync(CloseReason.LocalClosing).AsTask();
+            return Task.CompletedTask;
         }
 
         /// <summary>

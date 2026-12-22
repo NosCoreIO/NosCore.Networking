@@ -89,7 +89,7 @@ namespace NosCore.Networking
         /// <summary>
         /// Disconnects the client asynchronously.
         /// </summary>
-        /// <returns>A task representing the asynchronous disconnect operation.</returns>
+        /// <returns>A task that completes once the connection is closing, without waiting for it to end.</returns>
         public async Task DisconnectAsync()
         {
             _logger.LogInformation(_logLanguage[LogLanguageKey.FORCED_DISCONNECTION], SessionId);
