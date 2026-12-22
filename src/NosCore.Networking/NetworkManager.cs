@@ -96,7 +96,9 @@ namespace NosCore.Networking
                             new ListenOptions
                             {
                                 Ip = "Any",
-                                Port = _configuration.Value.Port
+                                Port = _configuration.Value.Port,
+                                // A reply is often several small writes; batching them waits on the client's delayed ack.
+                                NoDelay = true
                             }
                         };
                     })
