@@ -10,7 +10,6 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NosCore.Networking.Encoding;
-using NosCore.Networking.Extensions;
 using NosCore.Networking.Resource;
 using NosCore.Networking.SessionRef;
 using NosCore.Packets.Interfaces;
