@@ -154,6 +154,19 @@ namespace NosCore.Networking.Tests
         }
 
         [TestMethod]
+        public void AQuarterMegabyteFrameDecodesQuickly()
+        {
+            var text = new string('a', 256 * 1024);
+            var frame = ClientCipher.Encrypt($"6001 say {text}", ConnectedSession, Cp1252);
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+
+            var packet = (UnresolvedPacket)_decoder.Decode("connected", frame).Single();
+
+            Assert.AreEqual(text.Length, packet.Body?.Length);
+            Assert.IsTrue(watch.Elapsed < TimeSpan.FromSeconds(5), $"took {watch.Elapsed}");
+        }
+
+        [TestMethod]
         public void SeveralPacketsInOneFrameAllDecode()
         {
             var frame = ClientCipher.Encrypt("6001 walk 10 12", ConnectedSession, Cp1252)
