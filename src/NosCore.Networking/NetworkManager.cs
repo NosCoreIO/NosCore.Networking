@@ -19,6 +19,7 @@ using NosCore.Shared.I18N;
 using Serilog;
 using SuperSocket.ProtoBase;
 using SuperSocket.Server.Abstractions;
+using SuperSocket.Server;
 using SuperSocket.Server.Host;
 
 namespace NosCore.Networking
@@ -53,6 +54,10 @@ namespace NosCore.Networking
         /// Starts the network server and keeps it listening until the process is asked to shut down.
         /// </summary>
         /// <returns>A task that completes once the server has stopped.</returns>
+        // The client sends a packet at least every minute (every 10 s before the world, a pulse every 60 s in it),
+        // so a connection silent for five minutes is gone or was never a client.
+        public TimeSpan IdleTimeout { get; init; } = TimeSpan.FromMinutes(5);
+
         public Task RunServerAsync() => RunServerAsync(CancellationToken.None);
 
         /// <summary>
@@ -80,9 +85,13 @@ namespace NosCore.Networking
                             _pipelineFactory.OnSessionClosed(session);
                             await Task.CompletedTask;
                         })
+                    .UseInProcSessionContainer()
+                    .UseClearIdleSession()
                     .ConfigureSuperSocket(options =>
                     {
                         options.Name = "NosCore";
+                        options.IdleSessionTimeOut = (int)Math.Ceiling(IdleTimeout.TotalSeconds);
+                        options.ClearIdleSessionInterval = Math.Max(1, options.IdleSessionTimeOut / 5);
                         options.Listeners = new List<ListenOptions>
                         {
                             new ListenOptions
