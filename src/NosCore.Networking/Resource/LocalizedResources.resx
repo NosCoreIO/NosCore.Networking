@@ -117,9 +117,6 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
-  <data name="BLOCKED_BY_SPAM_FILTER" xml:space="preserve">
-    <value>{RemoteAddress} blocked by spam filter</value>
-  </data>
   <data name="CLIENT_CONNECTED" xml:space="preserve">
     <value>New client connected. ClientId = {0}</value>
   </data>

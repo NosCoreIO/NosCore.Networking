@@ -42,11 +42,6 @@ namespace NosCore.Networking.Resource
         FORCED_DISCONNECTION,
 
         /// <summary>
-        /// Log message when a connection is blocked by the spam filter.
-        /// </summary>
-        BLOCKED_BY_SPAM_FILTER,
-
-        /// <summary>
         /// Log message for corrupted packet detection.
         /// </summary>
         CORRUPTED_PACKET,
