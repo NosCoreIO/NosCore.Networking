@@ -131,6 +131,7 @@ namespace NosCore.Networking
             finally
             {
                 _sessionRefHolder.TryRemove(session.SessionID, out _);
+                NetworkClientRegistry.Unregister(session.SessionID);
             }
         }
 
