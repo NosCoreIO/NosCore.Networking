@@ -50,6 +50,9 @@ namespace NosCore.Networking
             _logLanguage = logLanguage;
         }
 
+        // Left unset the queue holds a single connection, and players arriving together are dropped without a word.
+        private const int PendingConnections = 512;
+
         // The client sends a packet at least every minute (every 10 s before the world, a pulse every 60 s in it),
         // so a connection silent for five minutes is gone or was never a client.
         /// <summary>
@@ -97,6 +100,7 @@ namespace NosCore.Networking
                             {
                                 Ip = "Any",
                                 Port = _configuration.Value.Port,
+                                BackLog = PendingConnections,
                                 // A reply is often several small writes; batching them waits on the client's delayed ack.
                                 NoDelay = true
                             }
