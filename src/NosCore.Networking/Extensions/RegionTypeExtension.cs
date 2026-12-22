@@ -4,40 +4,21 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 // -----------------------------------
 
-using System.Text;
+using System;
 using NosCore.Shared.Enumerations;
+using NosCore.Shared.I18N;
 
 namespace NosCore.Networking.Extensions
 {
     /// <summary>
-    /// Provides extension methods for <see cref="RegionType"/>.
+    /// Kept for existing callers; the code page table now lives in NosCore.Shared.
     /// </summary>
     public static class RegionTypeExtension
     {
         /// <summary>
-        /// Gets the text encoding associated with a specific region type.
+        /// Gets the code page the client of <paramref name="region"/> uses for text.
         /// </summary>
-        /// <param name="region">The region type.</param>
-        /// <returns>The encoding for the specified region, or the default encoding if the region is not recognized.</returns>
-        public static System.Text.Encoding GetEncoding(this RegionType region)
-        {
-            return region switch
-            {
-                RegionType.ES => CodePage(1252),
-                RegionType.EN => CodePage(1252),
-                RegionType.FR => CodePage(1252),
-                RegionType.DE => CodePage(1250),
-                RegionType.IT => CodePage(1250),
-                RegionType.PL => CodePage(1250),
-                RegionType.CS => CodePage(1250),
-                RegionType.TR => CodePage(1254),
-                RegionType.RU => CodePage(1251),
-                _ => System.Text.Encoding.Default
-            };
-        }
-
-        // The code pages provider is registered here, so a page it lists always resolves.
-        private static System.Text.Encoding CodePage(int page) =>
-            CodePagesEncodingProvider.Instance.GetEncoding(page) ?? System.Text.Encoding.Default;
+        [Obsolete("Use NosCore.Shared.I18N.RegionTypeEncoding.GetEncoding.")]
+        public static System.Text.Encoding GetEncoding(this RegionType region) => RegionTypeEncoding.GetEncoding(region);
     }
 }

@@ -8,7 +8,7 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
-using NosCore.Networking.Extensions;
+using NosCore.Shared.I18N;
 using NosCore.Networking.SessionRef;
 using NosCore.Packets.Interfaces;
 using NosCore.Shared.Enumerations;
