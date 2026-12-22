@@ -15,6 +15,7 @@ using NosCore.Networking.Encoding;
 using NosCore.Networking.Resource;
 using NosCore.Networking.SessionRef;
 using NosCore.Packets;
+using NosCore.Packets.ClientPackets.Movement;
 using NosCore.Packets.Interfaces;
 using NosCore.Shared.Enumerations;
 using NosCore.Shared.I18N;
@@ -67,6 +68,19 @@ namespace NosCore.Networking.Tests
             var packets = _decoder.Decode("arriving", frame);
 
             Assert.AreEqual("Zażółć gęślą jaźń", (packets.ElementAtOrDefault(1) as UnresolvedPacket)?.Body);
+        }
+
+        [TestMethod]
+        public void AnAccountNamedLikeAPacketKeepsItsName()
+        {
+            var decoder = new WorldDecoder(new Deserializer([typeof(WalkPacket)]), NullLogger<WorldDecoder>.Instance,
+                _sessions, new Mock<ILogLanguageLocalizer<LogLanguageKey>>().Object);
+
+            var packet = decoder.Decode("connected", ClientCipher.Encrypt("6001 walk ORG 0", ConnectedSession, Cp1252)).Single();
+
+            Assert.IsInstanceOfType<UnresolvedPacket>(packet);
+            Assert.AreEqual("walk", packet.Header);
+            Assert.AreEqual((ushort)6001, packet.KeepAliveId);
         }
 
         [TestMethod]
@@ -200,7 +214,7 @@ namespace NosCore.Networking.Tests
         }
 
         [TestMethod]
-        public void APacketThatCannotBeReadKeepsItsKeepAlive()
+        public void APacketThatCannotBeReadKeepsItsHeaderAndKeepAlive()
         {
             var deserializer = new Mock<IDeserializer>();
             var failure = new InvalidOperationException();
@@ -211,7 +225,7 @@ namespace NosCore.Networking.Tests
 
             var packet = decoder.Decode("connected", ClientCipher.Encrypt("6001 walk x", ConnectedSession, Cp1252)).Single();
 
-            Assert.AreEqual("0", packet.Header);
+            Assert.AreEqual("walk", packet.Header);
             Assert.AreEqual((ushort)6001, packet.KeepAliveId);
         }
 
