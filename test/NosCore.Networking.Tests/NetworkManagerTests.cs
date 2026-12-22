@@ -60,21 +60,19 @@ namespace NosCore.Networking.Tests
         [TestMethod]
         public async Task AConnectionThatSendsNothingIsClosed()
         {
-            var (port, cts, running) = StartWithIdleTimeout(TimeSpan.FromSeconds(2));
-            using var client = await ConnectedClientAsync(port);
+            await using var server = StartWithIdleTimeout(TimeSpan.FromSeconds(2));
+            using var client = await ConnectedClientAsync(server.Port);
 
             var read = await client.GetStream().ReadAsync(new byte[1]).AsTask().WaitAsync(TimeSpan.FromSeconds(15));
 
             Assert.AreEqual(0, read);
-            await cts.CancelAsync();
-            await running.WaitAsync(TimeSpan.FromSeconds(10));
         }
 
         [TestMethod]
         public async Task AConnectionThatKeepsSendingStaysOpen()
         {
-            var (port, cts, running) = StartWithIdleTimeout(TimeSpan.FromSeconds(2));
-            using var client = await ConnectedClientAsync(port);
+            await using var server = StartWithIdleTimeout(TimeSpan.FromSeconds(2));
+            using var client = await ConnectedClientAsync(server.Port);
             var closed = client.GetStream().ReadAsync(new byte[1]).AsTask();
 
             for (var i = 0; i < 6; i++)
@@ -84,11 +82,20 @@ namespace NosCore.Networking.Tests
             }
 
             Assert.IsFalse(closed.IsCompleted);
-            await cts.CancelAsync();
-            await running.WaitAsync(TimeSpan.FromSeconds(10));
         }
 
-        private static (ushort Port, CancellationTokenSource Cancellation, Task Running) StartWithIdleTimeout(TimeSpan idle)
+        [TestMethod]
+        public async Task StoppingTheServerWhileItClosesIdleConnectionsLeavesTheProcessRunning()
+        {
+            for (var i = 0; i < 20; i++)
+            {
+                await using var server = StartWithIdleTimeout(TimeSpan.FromMilliseconds(50));
+                using var client = await ConnectedClientAsync(server.Port);
+                await Task.Delay(TimeSpan.FromMilliseconds(i * 5));
+            }
+        }
+
+        private static RunningServer StartWithIdleTimeout(TimeSpan idle)
         {
             var probe = new TcpListener(IPAddress.Loopback, 0);
             probe.Start();
@@ -103,7 +110,17 @@ namespace NosCore.Networking.Tests
             var manager = new NetworkManager(Options.Create(new ServerConfiguration { Port = port }), pipelineFactory,
                 NullLogger<NetworkManager>.Instance, logLanguage.Object) { IdleTimeout = idle };
             var cts = new CancellationTokenSource();
-            return (port, cts, manager.RunServerAsync(cts.Token));
+            return new RunningServer(port, cts, manager.RunServerAsync(cts.Token));
+        }
+
+        private sealed record RunningServer(ushort Port, CancellationTokenSource Cancellation, Task Running) : IAsyncDisposable
+        {
+            public async ValueTask DisposeAsync()
+            {
+                await Cancellation.CancelAsync();
+                await Running.WaitAsync(TimeSpan.FromSeconds(10));
+                Cancellation.Dispose();
+            }
         }
 
         private static async Task<TcpClient> ConnectedClientAsync(ushort port)
