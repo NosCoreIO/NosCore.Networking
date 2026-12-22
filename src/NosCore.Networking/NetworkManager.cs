@@ -114,8 +114,8 @@ namespace NosCore.Networking
                     })
                     .Build();
 
-                _logger.LogInformation(_logLanguage[LogLanguageKey.LISTENING_PORT], _configuration.Value.Port);
                 await host.StartAsync(stoppingToken);
+                _logger.LogInformation(_logLanguage[LogLanguageKey.LISTENING_PORT], _configuration.Value.Port);
                 await host.WaitForShutdownAsync(stoppingToken);
             }
             catch (Exception ex)
