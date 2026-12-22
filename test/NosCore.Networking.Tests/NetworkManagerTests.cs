@@ -6,6 +6,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Net;
 using System.Net.Sockets;
 using System.Threading;
@@ -119,6 +120,36 @@ namespace NosCore.Networking.Tests
             flooded.SetResult();
 
             await closed.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        }
+
+        [TestMethod]
+        public async Task PlayersConnectingAtTheSameMomentAllGetIn()
+        {
+            const int players = 200;
+            var arrived = 0;
+            var allArrived = new TaskCompletionSource();
+            await using var server = Start(TimeSpan.FromMinutes(5), (_, _) => Task.CompletedTask, () =>
+            {
+                if (Interlocked.Increment(ref arrived) == players + 1)
+                {
+                    allArrived.TrySetResult();
+                }
+
+                return new Mock<INetworkClient>().Object;
+            });
+            using var first = await ConnectedClientAsync(server.Port);
+            var clients = Enumerable.Range(0, players).Select(_ => new TcpClient()).ToList();
+
+            try
+            {
+                await Task.WhenAll(clients.Select(c => c.ConnectAsync(IPAddress.Loopback, server.Port)));
+
+                await allArrived.Task.WaitAsync(TimeSpan.FromSeconds(10));
+            }
+            finally
+            {
+                clients.ForEach(c => c.Dispose());
+            }
         }
 
         private static RunningServer StartWithIdleTimeout(TimeSpan idle) =>
