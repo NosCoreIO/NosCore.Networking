@@ -192,7 +192,7 @@ namespace NosCore.Networking.Encoding
 
                 if (!int.TryParse(pack.Header, out sessionId))
                 {
-                    _logger.LogError(_logLanguage[LogLanguageKey.ERROR_SESSIONID], mapper.SessionId);
+                    _logger.LogWarning(_logLanguage[LogLanguageKey.ERROR_SESSIONID], mapper.SessionId);
                     return Enumerable.Empty<IPacket>();
                 }
 
@@ -238,7 +238,7 @@ namespace NosCore.Networking.Encoding
                         var packet = _deserializer.Deserialize(decrypt);
                         if (!packet.IsValid)
                         {
-                            _logger.LogError(_logLanguage[LogLanguageKey.CORRUPTED_PACKET],
+                            _logger.LogWarning(_logLanguage[LogLanguageKey.CORRUPTED_PACKET],
                                 packet.Header, decrypt);
                         }
 
@@ -248,7 +248,7 @@ namespace NosCore.Networking.Encoding
                     catch (Exception ex)
 #pragma warning restore CA1031 // Do not catch general exception types
                     {
-                        _logger.LogError(_logLanguage[LogLanguageKey.ERROR_DECODING],
+                        _logger.LogWarning(_logLanguage[LogLanguageKey.ERROR_DECODING],
                             ex.Data["Packet"]);
                         ushort? keepalive = null;
                         if (ushort.TryParse(ex.Data["Packet"]?.ToString()?.Split(" ")[0], out var kpalive))

@@ -74,14 +74,14 @@ namespace NosCore.Networking.Encoding
                 }
                 else if (!des.IsValid)
                 {
-                    _logger.LogError(_logLanguage[LogLanguageKey.CORRUPTED_PACKET], des.Header, decrypt);
+                    _logger.LogWarning(_logLanguage[LogLanguageKey.CORRUPTED_PACKET], des.Header, decrypt);
                 }
             }
 #pragma warning disable CA1031 // Do not catch general exception types
             catch (Exception ex)
 #pragma warning restore CA1031 // Do not catch general exception types
             {
-                _logger.LogError(_logLanguage[LogLanguageKey.ERROR_DECODING], ex);
+                _logger.LogWarning(_logLanguage[LogLanguageKey.ERROR_DECODING], ex);
             }
 
             return Array.Empty<IPacket>();

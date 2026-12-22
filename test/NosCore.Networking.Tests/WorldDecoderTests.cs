@@ -229,7 +229,7 @@ namespace NosCore.Networking.Tests
             var packet = decoder.Decode("connected", ClientCipher.Encrypt("6001 walk x", ConnectedSession, Cp1252)).Single();
 
             Assert.AreSame(invalid.Object, packet);
-            logger.Verify(l => l.Log(LogLevel.Error, It.IsAny<EventId>(), It.IsAny<It.IsAnyType>(), It.IsAny<Exception?>(),
+            logger.Verify(l => l.Log(LogLevel.Warning, It.IsAny<EventId>(), It.IsAny<It.IsAnyType>(), It.IsAny<Exception?>(),
                 It.IsAny<Func<It.IsAnyType, Exception?, string>>()), Times.Once);
         }
 
