@@ -19,6 +19,7 @@ namespace NosCore.Networking
     public class NetworkChannel : IChannel
     {
         private readonly IAppSession _session;
+        private volatile bool _outputEnded;
 
         /// <summary>
         /// Initializes a new instance of the <see cref="NetworkChannel"/> class.
@@ -43,7 +44,7 @@ namespace NosCore.Networking
         /// <summary>
         /// Gets a value indicating whether the session or its connection is closed or closing.
         /// </summary>
-        public bool IsClosed => _session.State == SessionState.Closed
+        public bool IsClosed => _outputEnded || _session.State == SessionState.Closed
             || _session.Connection is { } connection
             && (connection.IsClosed || connection.ConnectionToken.IsCancellationRequested);
 
@@ -64,9 +65,18 @@ namespace NosCore.Networking
         /// </summary>
         /// <param name="data">The data to send.</param>
         /// <returns>A task representing the asynchronous send operation.</returns>
-        public ValueTask SendAsync(ReadOnlyMemory<byte> data)
+        public async ValueTask SendAsync(ReadOnlyMemory<byte> data)
         {
-            return _session.SendAsync(data);
+            try
+            {
+                await _session.SendAsync(data);
+            }
+            // A peer that drops ends the output first; the session only closes once what it already read is handled.
+            catch (InvalidOperationException)
+            {
+                _outputEnded = true;
+                throw;
+            }
         }
     }
 }
