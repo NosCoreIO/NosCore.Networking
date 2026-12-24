@@ -46,6 +46,30 @@ namespace NosCore.Networking.Tests
         }
 
         [TestMethod]
+        public async Task APacketAfterTheClientWasDisconnectedIsDropped()
+        {
+            var called = false;
+            IChannel? channel = null;
+            var client = new Mock<INetworkClient>();
+            client.Setup(c => c.RegisterChannel(It.IsAny<IChannel>())).Callback((IChannel registered) => channel = registered);
+            var factory = new PipelineFactory(new Mock<IDecoder>().Object, new Mock<ISessionRefHolder>().Object, [],
+                new Mock<IPipelineConfiguration>().Object, () => client.Object, (_, _) =>
+                {
+                    called = true;
+                    return Task.CompletedTask;
+                });
+            var session = new Mock<IAppSession>();
+            session.SetupGet(s => s.SessionID).Returns("session");
+            factory.OnSessionConnected(session.Object);
+            Assert.IsNotNull(channel);
+
+            await channel.DisconnectAsync();
+            await factory.HandlePackageAsync(session.Object, new NosPackageInfo());
+
+            Assert.IsFalse(called);
+        }
+
+        [TestMethod]
         public async Task APacketFromAnUnknownSessionIsDropped()
         {
             var called = false;

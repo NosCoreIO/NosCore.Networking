@@ -37,7 +37,7 @@ namespace NosCore.Networking
         private readonly ILogger<PipelineFactory>? _logger;
         private readonly ILogLanguageLocalizer<LogLanguageKey>? _logLanguage;
 
-        private readonly ConcurrentDictionary<string, INetworkClient> _clientsBySession = new();
+        private readonly ConcurrentDictionary<string, (INetworkClient Client, NetworkChannel Channel)> _clientsBySession = new();
 
         /// <summary>
         /// Initializes a new instance of the <see cref="PipelineFactory"/> class.
@@ -111,8 +111,9 @@ namespace NosCore.Networking
         public void OnSessionConnected(IAppSession session)
         {
             var client = _clientFactory();
-            client.RegisterChannel(new NetworkChannel(session));
-            _clientsBySession[session.SessionID] = client;
+            var channel = new NetworkChannel(session);
+            client.RegisterChannel(channel);
+            _clientsBySession[session.SessionID] = (client, channel);
         }
 
         /// <summary>
@@ -123,9 +124,9 @@ namespace NosCore.Networking
         {
             try
             {
-                if (_clientsBySession.TryRemove(session.SessionID, out var client))
+                if (_clientsBySession.TryRemove(session.SessionID, out var closed))
                 {
-                    _disconnectHandler?.Invoke(client);
+                    _disconnectHandler?.Invoke(closed.Client);
                 }
             }
             finally
@@ -143,13 +144,15 @@ namespace NosCore.Networking
         /// <returns>A task that completes once the packet handler has finished with the packet.</returns>
         public Task HandlePackageAsync(IAppSession session, NosPackageInfo package)
         {
-            if (_clientsBySession.TryGetValue(session.SessionID, out var client))
+            var known = _clientsBySession.TryGetValue(session.SessionID, out var connected);
+            if (known && !connected.Channel.IsDisconnected)
             {
-                return _packetHandler(package, client);
+                return _packetHandler(package, connected.Client);
             }
-            else if (_logger != null && _logLanguage != null)
+
+            if (_logger != null && _logLanguage != null)
             {
-                if (session.State == SessionState.Closed || session.Connection is { } connection
+                if (known || session.State == SessionState.Closed || session.Connection is { } connection
                     && (connection.IsClosed || connection.ConnectionToken.IsCancellationRequested))
                 {
                     _logger.LogDebug(_logLanguage[LogLanguageKey.PACKET_ON_CLOSED_SESSION], session.SessionID);
