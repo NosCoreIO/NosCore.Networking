@@ -38,6 +38,7 @@ namespace NosCore.Networking
         private readonly Task _writing;
         private long _bytesWaiting;
         private volatile bool _ended;
+        private volatile bool _disconnected;
 
         /// <summary>
         /// Initializes a new instance of the <see cref="NetworkChannel"/> class.
@@ -67,12 +68,16 @@ namespace NosCore.Networking
             || _session.Connection is { } connection
             && (connection.IsClosed || connection.ConnectionToken.IsCancellationRequested);
 
+        // The connection stays open a little longer for the last packets, but what the client still sends is not handled.
+        internal bool IsDisconnected => _disconnected;
+
         /// <summary>
         /// Disconnects the channel asynchronously, once what was already sent has been written.
         /// </summary>
         /// <returns>A task that completes once the connection is closing, without waiting for it to end.</returns>
         public Task DisconnectAsync()
         {
+            _disconnected = true;
             End();
             // The connection ends only once what it already read is handled, so a packet handler
             // that waited for it here would wait on itself.
