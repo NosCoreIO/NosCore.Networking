@@ -124,7 +124,7 @@
     <value>Error al encodificar: {0}</value>
   </data>
   <data name="ERROR_DECODING" xml:space="preserve">
-    <value>Error al descodificar</value>
+    <value>Error al descodificar: {0}</value>
   </data>
   <data name="FORCED_DISCONNECTION" xml:space="preserve">
     <value>Se ha forzado la desconexión del cliente {0}, demasiadas conexiones.</value>
@@ -137,5 +137,8 @@
   </data>
   <data name="CORRUPTED_PACKET" xml:space="preserve">
     <value>Paquete corrupto: {0} - {1}</value>
+  </data>
+  <data name="LISTENING_FAILED" xml:space="preserve">
+    <value>El servidor no pudo escuchar el puerto {0}</value>
   </data>
 </root>

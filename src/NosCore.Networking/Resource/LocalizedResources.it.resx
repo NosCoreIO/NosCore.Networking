@@ -124,10 +124,10 @@
     <value>Errore di codifica: {0}</value>
   </data>
   <data name="ERROR_DECODING" xml:space="preserve">
-    <value>Errore di decodifica</value>
+    <value>Errore di decodifica: {0}</value>
   </data>
   <data name="ERROR_SESSIONID" xml:space="preserve">
-    <value>Errore SessionId</value>
+    <value>Errore SessionId: {0}</value>
   </data>
   <data name="FORCED_DISCONNECTION" xml:space="preserve">
     <value>Disconnessione forzata del client {0}, troppe connessioni</value>
@@ -137,5 +137,8 @@
   </data>
   <data name="CORRUPTED_PACKET" xml:space="preserve">
     <value>Pacchetto corrotto: {0} - {1}</value>
+  </data>
+  <data name="LISTENING_FAILED" xml:space="preserve">
+    <value>Il server non è riuscito ad ascoltare la porta {0}</value>
   </data>
 </root>

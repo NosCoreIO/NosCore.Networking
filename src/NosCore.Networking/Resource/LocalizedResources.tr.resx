@@ -138,4 +138,7 @@
   <data name="CORRUPTED_PACKET" xml:space="preserve">
     <value>Bozuk paket: {0} - {1}</value>
   </data>
+  <data name="LISTENING_FAILED" xml:space="preserve">
+    <value>Sunucu {0} portunu dinleyemedi</value>
+  </data>
 </root>

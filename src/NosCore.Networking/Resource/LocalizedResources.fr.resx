@@ -121,24 +121,27 @@
     <value>Client connecté. ClientId = {0}</value>
   </data>
   <data name="ENCODE_ERROR" xml:space="preserve">
-    <value>Erreur d'encodage.</value>
+    <value>Erreur d'encodage : {0}</value>
   </data>
   <data name="ERROR_DECODING" xml:space="preserve">
-    <value>Erreur de décodage.</value>
+    <value>Erreur de décodage : {0}</value>
   </data>
   <data name="ERROR_SESSIONID" xml:space="preserve">
-    <value>Erreur SessionId</value>
+    <value>Erreur SessionId : {0}</value>
   </data>
   <data name="FORCED_DISCONNECTION" xml:space="preserve">
     <value>Déconnexion forcée. ClientId = {0}</value>
   </data>
   <data name="LISTENING_PORT" xml:space="preserve">
-    <value>Écoute du port</value>
+    <value>Écoute du port {0}</value>
   </data>
   <data name="SENDING_INVALID_PACKET" xml:space="preserve">
     <value>Envoi d'un packet invalide: header={PacketHeader} type={PacketType} errors=[{ValidationErrors}]</value>
   </data>
   <data name="CORRUPTED_PACKET" xml:space="preserve">
     <value>Paquet corrompu: {0} - {1}</value>
+  </data>
+  <data name="LISTENING_FAILED" xml:space="preserve">
+    <value>Le serveur n'a pas pu écouter le port {0}</value>
   </data>
 </root>

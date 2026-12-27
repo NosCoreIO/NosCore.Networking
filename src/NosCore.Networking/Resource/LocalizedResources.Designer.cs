@@ -167,5 +167,14 @@ namespace NosCore.Networking.Resource {
                 return ResourceManager.GetString("PACKET_ON_CLOSED_SESSION", resourceCulture);
             }
         }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The server could not listen on port {0}.
+        /// </summary>
+        public static string LISTENING_FAILED {
+            get {
+                return ResourceManager.GetString("LISTENING_FAILED", resourceCulture);
+            }
+        }
     }
 }

@@ -127,7 +127,7 @@
     <value>Ошибка декодирования: {0}</value>
   </data>
   <data name="ERROR_SESSIONID" xml:space="preserve">
-    <value>Ошибка SessionId</value>
+    <value>Ошибка SessionId: {0}</value>
   </data>
   <data name="FORCED_DISCONNECTION" xml:space="preserve">
     <value>Принудительное отключение клиента {0}.</value>
@@ -137,5 +137,8 @@
   </data>
   <data name="CORRUPTED_PACKET" xml:space="preserve">
     <value>Поврежденный пакет: {0} - {1}</value>
+  </data>
+  <data name="LISTENING_FAILED" xml:space="preserve">
+    <value>Серверу не удалось открыть порт {0}</value>
   </data>
 </root>

@@ -124,9 +124,14 @@ namespace NosCore.Networking
                 _logger.LogInformation(_logLanguage[LogLanguageKey.LISTENING_PORT], _configuration.Value.Port);
                 await host.WaitForShutdownAsync(stoppingToken);
             }
+            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+            {
+            }
             catch (Exception ex)
             {
-                _logger.LogError(ex, ex.Message);
+                // A server whose port is taken has to stop: returning here left it running with no way in.
+                _logger.LogError(ex, _logLanguage[LogLanguageKey.LISTENING_FAILED], _configuration.Value.Port);
+                throw;
             }
         }
     }

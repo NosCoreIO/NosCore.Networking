@@ -138,4 +138,7 @@
   <data name="CORRUPTED_PACKET" xml:space="preserve">
     <value>Uszkodzony pakiet: {0} - {1}</value>
   </data>
+  <data name="LISTENING_FAILED" xml:space="preserve">
+    <value>Serwer nie mógł nasłuchiwać na porcie {0}</value>
+  </data>
 </root>

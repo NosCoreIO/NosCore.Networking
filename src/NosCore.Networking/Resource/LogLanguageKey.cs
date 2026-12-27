@@ -69,6 +69,11 @@ namespace NosCore.Networking.Resource
         /// <summary>
         /// A packet arrived on a session that is already closed.
         /// </summary>
-        PACKET_ON_CLOSED_SESSION
+        PACKET_ON_CLOSED_SESSION,
+
+        /// <summary>
+        /// The server could not listen on its port.
+        /// </summary>
+        LISTENING_FAILED
     }
 }
