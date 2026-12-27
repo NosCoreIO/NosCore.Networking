@@ -126,6 +126,7 @@ namespace NosCore.Networking
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
             {
+                // Being asked to stop is the normal end of a server.
             }
             catch (Exception ex)
             {
