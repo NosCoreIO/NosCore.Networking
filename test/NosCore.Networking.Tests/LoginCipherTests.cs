@@ -41,6 +41,15 @@ namespace NosCore.Networking.Tests
         }
 
         [TestMethod]
+        public void AConnectionAlreadyForgottenGivesNoPackets()
+        {
+            var packets = _decoder.Decode("closed", new byte[] { 1, 2, 3 });
+
+            Assert.IsEmpty(packets);
+            _deserializer.VerifyNoOtherCalls();
+        }
+
+        [TestMethod]
         public void EachCharacterIsShiftedAndThePacketEndsWithTheTerminator()
         {
             _serializer.Setup(s => s.Serialize(It.IsAny<IPacket>())).Returns("failc 5");
