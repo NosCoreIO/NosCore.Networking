@@ -48,14 +48,17 @@ namespace NosCore.Networking.Encoding
         /// <returns>A collection of decoded packets.</returns>
         public IEnumerable<IPacket> Decode(string clientSessionId, Span<byte> message)
         {
+            if (!_sessionRefHolder.TryGetValue(clientSessionId, out var mapper))
+            {
+                return Array.Empty<IPacket>();
+            }
+
             try
             {
                 var decryptedPacket = new StringBuilder();
-                var mapper = _sessionRefHolder[clientSessionId];
                 if (mapper.SessionId == 0)
                 {
-                    _sessionRefHolder[clientSessionId].SessionId =
-                        _sessionRefHolder.GenerateSessionId();
+                    mapper.SessionId = _sessionRefHolder.GenerateSessionId();
                     _logger.LogInformation(_logLanguage[LogLanguageKey.CLIENT_CONNECTED],
                         mapper.SessionId);
                 }

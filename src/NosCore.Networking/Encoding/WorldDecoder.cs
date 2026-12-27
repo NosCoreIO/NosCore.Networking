@@ -177,9 +177,13 @@ namespace NosCore.Networking.Encoding
         /// <returns>A collection of decoded packets.</returns>
         public IEnumerable<IPacket> Decode(string clientSessionId, Span<byte> message)
         {
+            if (!_sessionRefHolder.TryGetValue(clientSessionId, out var mapper))
+            {
+                return Enumerable.Empty<IPacket>();
+            }
+
             var continueToDecode = true;
             var temp = new List<IPacket>();
-            var mapper = _sessionRefHolder[clientSessionId];
             var region = mapper.RegionType;
             var sessionId = mapper.SessionId;
             var str = message.ToArray();
@@ -196,7 +200,7 @@ namespace NosCore.Networking.Encoding
                     return Enumerable.Empty<IPacket>();
                 }
 
-                _sessionRefHolder[clientSessionId].SessionId = sessionId;
+                mapper.SessionId = sessionId;
                 _logger.LogInformation(_logLanguage[LogLanguageKey.CLIENT_CONNECTED], mapper.SessionId);
                 temp.Add(pack);
                 if (endofPacket.Length == 0)

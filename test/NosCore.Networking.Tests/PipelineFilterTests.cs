@@ -17,6 +17,7 @@ using NosCore.Networking.Filters;
 using NosCore.Networking.SessionRef;
 using NosCore.Packets.Interfaces;
 using NosCore.Shared.Enumerations;
+using SuperSocket.Server.Abstractions;
 using SuperSocket.Server.Abstractions.Session;
 
 namespace NosCore.Networking.Tests
@@ -169,6 +170,40 @@ namespace NosCore.Networking.Tests
 
             Assert.IsNull(package);
             Assert.IsEmpty(_decoder.Frames);
+        }
+
+        [TestMethod]
+        public void AConnectionThatLostItsIdIsNotDecoded()
+        {
+            _appSession = new Mock<IAppSession>();
+
+            var (package, _) = Run(Filter(false), 1);
+
+            Assert.IsNull(package);
+            Assert.IsEmpty(_decoder.Frames);
+        }
+
+        [TestMethod]
+        public void AConnectionClosingWhileItIsReadIsStillDecodedUnderItsOwnId()
+        {
+            _sessions[Session] = new RegionTypeMapping(70, RegionType.EN);
+            _appSession.SetupSequence(s => s.SessionID).Returns(Session);
+
+            Run(Filter(false), 1);
+
+            Assert.AreEqual(Session, _decoder.Sessions.Single());
+        }
+
+        [TestMethod]
+        public void AClosedConnectionIsNotRememberedAgain()
+        {
+            _appSession.SetupGet(s => s.State).Returns(SessionState.Closed);
+
+            var (package, _) = Run(Filter(false), 1);
+
+            Assert.IsNull(package);
+            Assert.IsEmpty(_decoder.Frames);
+            Assert.IsEmpty(_sessions);
         }
 
         [TestMethod]

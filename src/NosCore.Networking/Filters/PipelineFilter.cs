@@ -8,6 +8,7 @@ using NosCore.Networking.Encoding;
 using NosCore.Networking.Encoding.Filter;
 using NosCore.Networking.SessionRef;
 using SuperSocket.ProtoBase;
+using SuperSocket.Server.Abstractions;
 using SuperSocket.Server.Abstractions.Session;
 using System;
 using System.Buffers;
@@ -42,15 +43,23 @@ namespace NosCore.Networking.Filters
 #pragma warning disable CS8603
         public NosPackageInfo Filter(ref SequenceReader<byte> reader)
         {
-            if (Context is not IAppSession typedCtx || reader.Remaining == 0)
+            // A session that closes while its last bytes are read loses its id.
+            if (Context is not IAppSession { SessionID: { } sessionId } typedCtx || reader.Remaining == 0)
             {
                 return null;
             }
 
-            if (!_sessionRefHolder.TryGetValue(typedCtx.SessionID, out var mapper))
+            if (!_sessionRefHolder.TryGetValue(sessionId, out var mapper))
             {
                 mapper = new RegionTypeMapping(0, NosCore.Shared.Enumerations.RegionType.EN);
-                _sessionRefHolder.Add(typedCtx.SessionID, mapper);
+                _sessionRefHolder[sessionId] = mapper;
+
+                // A session is marked closed before its mapping is removed, so this check comes after the add.
+                if (typedCtx.SessionID == null || typedCtx.State == SessionState.Closed)
+                {
+                    _sessionRefHolder.TryRemove(sessionId, out _);
+                    return null;
+                }
             }
             byte[] frameData;
 
@@ -77,7 +86,7 @@ namespace NosCore.Networking.Filters
                 return null;
             }
 
-            var packets = _decoder.Decode(typedCtx.SessionID, filteredData.AsSpan());
+            var packets = _decoder.Decode(sessionId, filteredData.AsSpan());
 
             return new NosPackageInfo { Packets = packets };
         }

@@ -6,6 +6,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -68,6 +69,14 @@ namespace NosCore.Networking.Tests
             var packets = _decoder.Decode("arriving", frame);
 
             Assert.AreEqual("Zażółć gęślą jaźń", (packets.ElementAtOrDefault(1) as UnresolvedPacket)?.Body);
+        }
+
+        [TestMethod]
+        public void AConnectionAlreadyForgottenGivesNoPackets()
+        {
+            var packets = _decoder.Decode("closed", ClientCipher.Encrypt("6001 walk 10 12", ConnectedSession, Cp1252));
+
+            Assert.IsEmpty(packets);
         }
 
         [TestMethod]
@@ -264,14 +273,24 @@ namespace NosCore.Networking.Tests
             {
                 get
                 {
-                    if (key == _key)
-                    {
-                        _otherConnection?.Invoke();
-                    }
-
+                    LetTheOtherConnectionIn(key);
                     return base[key];
                 }
                 set => base[key] = value;
+            }
+
+            bool IDictionary<string, RegionTypeMapping>.TryGetValue(string key, [MaybeNullWhen(false)] out RegionTypeMapping value)
+            {
+                LetTheOtherConnectionIn(key);
+                return base.TryGetValue(key, out value);
+            }
+
+            private void LetTheOtherConnectionIn(string key)
+            {
+                if (key == _key)
+                {
+                    _otherConnection?.Invoke();
+                }
             }
         }
 
