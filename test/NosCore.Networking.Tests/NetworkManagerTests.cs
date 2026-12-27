@@ -67,6 +67,32 @@ namespace NosCore.Networking.Tests
         }
 
         [TestMethod]
+        public async Task AClientThatIsStillSentThingsButSendsNothingIsClosed()
+        {
+            var encoder = new Mock<IEncoder>();
+            encoder.Setup(e => e.Encode(It.IsAny<string>(), It.IsAny<IEnumerable<IPacket>>())).Returns([0x30]);
+            var connected = new TaskCompletionSource<NetworkClient>();
+            var closed = new TaskCompletionSource();
+            await using var server = Start(TimeSpan.FromSeconds(2), (_, _) => Task.CompletedTask, () =>
+            {
+                var player = new NetworkClient(NullLogger.Instance, LogLanguage(), encoder.Object);
+                connected.TrySetResult(player);
+                return player;
+            }, _ => closed.TrySetResult());
+            using var client = await ConnectedClientAsync(server.Port);
+            var packet = Mock.Of<IPacket>(p => p.IsValid);
+            var sentTo = await connected.Task.WaitAsync(TimeSpan.FromSeconds(10));
+
+            for (var i = 0; i < 100 && !closed.Task.IsCompleted; i++)
+            {
+                await sentTo.SendPacketAsync(packet);
+                await Task.Delay(TimeSpan.FromMilliseconds(100));
+            }
+
+            Assert.IsTrue(closed.Task.IsCompleted);
+        }
+
+        [TestMethod]
         public async Task AConnectionThatKeepsSendingStaysOpen()
         {
             await using var server = StartWithIdleTimeout(TimeSpan.FromSeconds(2));
