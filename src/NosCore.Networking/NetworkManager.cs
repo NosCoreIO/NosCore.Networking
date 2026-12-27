@@ -56,7 +56,7 @@ namespace NosCore.Networking
         // The client sends a packet at least every minute (every 10 s before the world, a pulse every 60 s in it),
         // so a connection silent for five minutes is gone or was never a client.
         /// <summary>
-        /// How long a connection may stay silent before the server closes it.
+        /// How long a client may send nothing before the server closes its connection, whatever it is sent meanwhile.
         /// </summary>
         public TimeSpan IdleTimeout { get; init; } = TimeSpan.FromMinutes(5);
 
@@ -75,9 +75,11 @@ namespace NosCore.Networking
         {
             try
             {
+                var idleSessions = new IdleSessionCloser(IdleTimeout);
                 using var host = SuperSocketHostBuilder.Create<NosPackageInfo, PipelineFilter>()
                     .UsePackageHandler(async (session, package) =>
                     {
+                        idleSessions.Heard(session);
                         await _pipelineFactory.HandlePackageAsync(session, package);
                     })
                     .UseSessionHandler(
@@ -114,7 +116,7 @@ namespace NosCore.Networking
                     .ConfigureServices((context, services) =>
                     {
                         services.AddSingleton<IPipelineFilterFactory<NosPackageInfo>>(_pipelineFactory);
-                        services.AddSingleton<IMiddleware>(new IdleSessionCloser(IdleTimeout));
+                        services.AddSingleton<IMiddleware>(idleSessions);
                     })
                     .Build();
 
