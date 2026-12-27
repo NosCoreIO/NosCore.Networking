@@ -16,6 +16,7 @@ using NosCore.Networking.Encoding;
 using NosCore.Networking.Resource;
 using NosCore.Networking.SessionRef;
 using NosCore.Packets;
+using NosCore.Packets.ClientPackets.CharacterSelectionScreen;
 using NosCore.Packets.ClientPackets.Movement;
 using NosCore.Packets.Interfaces;
 using NosCore.Shared.Enumerations;
@@ -90,6 +91,21 @@ namespace NosCore.Networking.Tests
             Assert.IsInstanceOfType<UnresolvedPacket>(packet);
             Assert.AreEqual("walk", packet.Header);
             Assert.AreEqual((ushort)6001, packet.KeepAliveId);
+        }
+
+        [TestMethod]
+        [DataRow("6001 Char_DEL x SECRET", "Char_DEL", false)]
+        [DataRow("6001 walk ORG SECRET", "walk", true)]
+        public void AnUnreadableLineIsLoggedWithoutItsPassword(string line, string header, bool isShown)
+        {
+            var log = new RecordingLogger<WorldDecoder>();
+            var decoder = new WorldDecoder(new Deserializer([typeof(WalkPacket), typeof(CharacterDeletePacket)]), log,
+                _sessions, LogLanguageTemplates.Create());
+
+            _ = decoder.Decode("connected", ClientCipher.Encrypt(line, ConnectedSession, Cp1252)).ToList();
+
+            Assert.IsTrue(log.Lines.Any(l => l.Contains(header, StringComparison.Ordinal)));
+            Assert.AreEqual(isShown, log.Lines.Any(l => l.Contains("SECRET", StringComparison.Ordinal)));
         }
 
         [TestMethod]
