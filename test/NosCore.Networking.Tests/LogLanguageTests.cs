@@ -2,6 +2,7 @@ using System;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Text.RegularExpressions;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -80,6 +81,26 @@ namespace NosCore.Networking.Tests
             }
         }
 
+
+        [TestMethod]
+        [DataRow(RegionType.CS)]
+        [DataRow(RegionType.DE)]
+        [DataRow(RegionType.ES)]
+        [DataRow(RegionType.FR)]
+        [DataRow(RegionType.IT)]
+        [DataRow(RegionType.PL)]
+        [DataRow(RegionType.TR)]
+        [DataRow(RegionType.RU)]
+        public void EveryTranslationShowsTheSameValuesAsTheEnglishLine(RegionType type)
+        {
+            static string Values(LogLanguageKey key, RegionType region) => string.Join(' ',
+                Regex.Matches(LocalizedResources.ResourceManager.GetString(key.ToString(), new CultureInfo(region.ToString())) ?? string.Empty, @"\{\d+\}")
+                    .Select(match => match.Value).Order());
+
+            var different = Enum.GetValues<LogLanguageKey>().Where(key => Values(key, type) != Values(key, RegionType.EN)).ToList();
+
+            Assert.IsEmpty(different, string.Join(", ", different));
+        }
 
         [TestMethod]
         public void CheckLanguageUsage()

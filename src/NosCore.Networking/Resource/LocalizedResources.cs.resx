@@ -124,7 +124,7 @@
     <value>Chyba v kódování: {0}</value>
   </data>
   <data name="ERROR_DECODING" xml:space="preserve">
-    <value>Chyba v Dekódování</value>
+    <value>Chyba v Dekódování: {0}</value>
   </data>
   <data name="FORCED_DISCONNECTION" xml:space="preserve">
     <value>Vynucené odpojení Klienta {0}, příliž mnoho připojení</value>
@@ -137,5 +137,8 @@
   </data>
   <data name="CORRUPTED_PACKET" xml:space="preserve">
     <value>Poškozený paket: {0} - {1}</value>
+  </data>
+  <data name="LISTENING_FAILED" xml:space="preserve">
+    <value>Server nemohl naslouchat na portu {0}</value>
   </data>
 </root>

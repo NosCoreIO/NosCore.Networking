@@ -6,6 +6,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using Microsoft.Extensions.Logging;
 using Moq;
 using NosCore.Networking.Resource;
@@ -31,7 +32,7 @@ namespace NosCore.Networking.Tests
         {
             var localizer = new Mock<ILogLanguageLocalizer<LogLanguageKey>>();
             localizer.Setup(l => l[It.IsAny<LogLanguageKey>()]).Returns((LogLanguageKey key) =>
-                new(key.ToString(), LocalizedResources.ResourceManager.GetString(key.ToString()) ?? key.ToString()));
+                new(key.ToString(), LocalizedResources.ResourceManager.GetString(key.ToString(), CultureInfo.InvariantCulture) ?? key.ToString()));
             return localizer.Object;
         }
     }

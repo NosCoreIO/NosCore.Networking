@@ -56,6 +56,22 @@ namespace NosCore.Networking.Tests
         }
 
         [TestMethod]
+        public async Task AServerWhosePortIsTakenFailsInsteadOfRunningWithoutOne()
+        {
+            using var holder = new TcpListener(IPAddress.Any, 0);
+            holder.Start();
+            var port = (ushort)((IPEndPoint)holder.LocalEndpoint).Port;
+            var logger = new RecordingLogger<NetworkManager>();
+            var pipelineFactory = new PipelineFactory(new Mock<IDecoder>().Object, new Mock<ISessionRefHolder>().Object, [],
+                new Mock<IPipelineConfiguration>().Object, () => new Mock<INetworkClient>().Object, (_, _) => Task.CompletedTask);
+            var manager = new NetworkManager(Options.Create(new ServerConfiguration { Port = port }), pipelineFactory, logger, LogLanguageTemplates.Create());
+
+            await Assert.ThrowsAsync<Exception>(() => manager.RunServerAsync().WaitAsync(TimeSpan.FromSeconds(10)));
+
+            Assert.AreEqual($"The server could not listen on port {port}", logger.Lines.Single());
+        }
+
+        [TestMethod]
         public async Task AConnectionThatSendsNothingIsClosed()
         {
             await using var server = StartWithIdleTimeout(TimeSpan.FromSeconds(2));

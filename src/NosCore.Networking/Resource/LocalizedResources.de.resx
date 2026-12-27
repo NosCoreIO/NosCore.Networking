@@ -135,4 +135,7 @@
   <data name="CORRUPTED_PACKET" xml:space="preserve">
     <value>Beschädigtes Paket: {0} - {1}</value>
   </data>
+  <data name="LISTENING_FAILED" xml:space="preserve">
+    <value>Der Server konnte Port {0} nicht öffnen</value>
+  </data>
 </root>

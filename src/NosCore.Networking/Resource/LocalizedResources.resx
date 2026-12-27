@@ -153,4 +153,7 @@
   <data name="PACKET_ON_CLOSED_SESSION" xml:space="preserve">
     <value>Packet dropped, session {0} is closed</value>
   </data>
+  <data name="LISTENING_FAILED" xml:space="preserve">
+    <value>The server could not listen on port {0}</value>
+  </data>
 </root>
