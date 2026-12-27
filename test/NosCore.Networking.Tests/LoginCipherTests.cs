@@ -139,6 +139,21 @@ namespace NosCore.Networking.Tests
         }
 
         [TestMethod]
+        public void AnInvalidLoginKeepsItsPasswordOutOfTheLog()
+        {
+            var log = new RecordingLogger<LoginDecoder>();
+            var invalid = new Mock<IPacket>();
+            invalid.SetupGet(p => p.IsValid).Returns(false);
+            _deserializer.Setup(d => d.Deserialize(It.IsAny<string>())).Returns(invalid.Object);
+            var decoder = new LoginDecoder(log, _deserializer.Object, _sessions, LogLanguageTemplates.Create());
+
+            _ = decoder.Decode(Session, ClientEncrypt("NoS0575 1 alice SECRET"));
+
+            Assert.IsTrue(log.Lines.Any(line => line.Contains("NoS0575", StringComparison.Ordinal)));
+            Assert.IsFalse(log.Lines.Any(line => line.Contains("SECRET", StringComparison.Ordinal)));
+        }
+
+        [TestMethod]
         public void AnUnknownConnectionDecodesToNothing()
         {
             var packets = _decoder.Decode("stranger", ClientEncrypt("NoS0575"));

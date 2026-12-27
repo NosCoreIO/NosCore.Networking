@@ -243,7 +243,7 @@ namespace NosCore.Networking.Encoding
                         if (!packet.IsValid)
                         {
                             _logger.LogWarning(_logLanguage[LogLanguageKey.CORRUPTED_PACKET],
-                                packet.Header, decrypt);
+                                packet.Header, LoggedLine.WithoutSecrets(decrypt));
                         }
 
                         return packet;
@@ -253,7 +253,7 @@ namespace NosCore.Networking.Encoding
 #pragma warning restore CA1031 // Do not catch general exception types
                     {
                         _logger.LogWarning(_logLanguage[LogLanguageKey.ERROR_DECODING],
-                            ex.Data["Packet"]);
+                            LoggedLine.WithoutSecrets(ex.Data["Packet"]?.ToString()));
                         // The account name opening a session is a bare line, which may start like a packet.
                         var words = ex.Data["Packet"]?.ToString()?.Split(' ', StringSplitOptions.RemoveEmptyEntries) ?? [];
                         ushort? keepalive = ushort.TryParse(words.FirstOrDefault(), out var kpalive) ? kpalive : null;
